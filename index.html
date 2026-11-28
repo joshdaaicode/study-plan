@@ -928,6 +928,9 @@ code.dim{font-size:11.5px;color:var(--ink-faint);background:none;padding:0}
 .td-med-b{flex:0 0 auto;font-family:inherit;font-size:12.5px;padding:5px 14px;border-radius:999px;border:1px solid var(--sci);background:var(--sci);color:#fff;cursor:pointer}
 .td-med-b.ghost{background:none;color:var(--ink-faint);border-color:var(--rule);font-size:12px}
 @media (pointer:coarse){.td-med-b{min-height:40px}}
+.td-med[hidden]{display:none}
+.td-med.bad{border-color:var(--rest);background:var(--rest-tint);box-shadow:inset 3px 0 0 var(--rest)}
+.td-wake em{display:block;font-style:normal;font-weight:400;font-size:12px;color:var(--ink-soft);margin-top:2px}
 .td-first{margin:0 0 12px;padding:10px 14px;border-radius:var(--r-card,12px);background:var(--hi,#FFF4D6);font-size:14.5px;line-height:1.5}
 .td-first b{display:block;font-size:12px;color:var(--ink-soft);font-weight:600;margin-bottom:2px}
 .td-rule{display:inline-block;margin-left:6px;font-size:12.5px;color:var(--ink-faint)}
@@ -1409,6 +1412,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
   <div class="td-grid">
     <div class="td-main">
   <!-- 11-10：搬進版面裡，手機上才能排在「現在＋番茄鐘」後面 -->
+  <div class="td-med td-wake" id="td-wake" hidden></div><!-- 11-28：假日起床簽到（9:00 前，沒簽到總資產扣一半） -->
   <p class="td-first" id="td-first" hidden></p><!-- 11-09 A3：昨晚日誌寫的「明天的第一件事」 -->
   <div class="td-due" id="td-due" hidden></div><!-- 11-09 A7：「待決定」裡 7 天內到期、還沒勾的 -->
   <div class="td-med" id="td-med" hidden></div><!-- 11-19：每天 21:00 吃藥提醒（不給點數、不算任務） -->
@@ -2320,6 +2324,11 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
   <div class="card vc-card" id="vc-app"><p class="fp-gone">打開這一頁才會載入賭場（約 380 KB）。</p></div>
 </section>
 
+<section>
+  <div class="sec-head"><h2>我的房間</h2><span class="eyebrow">用點數買家具，從正上方看、擺出自己的房間</span></div>
+  <div class="card rm-card" id="rm-app"><p class="fp-gone">打開這一頁才會載入房間。</p></div>
+</section>
+
 
 <footer>
   <p>本頁的日期、倒數、階段與每日日程，皆依<b>開啟當天</b>自動計算，跨日會自動重算，不需手動修改。<br>會考日期 5/15–5/16 為教育部已公告確定日期。科學班各項日期為依歷屆時程推估，實際以雄中當年度招生簡章為準（簡章通常於 1 月底至 2 月初公告）。段考日期依你提供的預定版本，實際以學校行事曆為準。</p>
@@ -2329,7 +2338,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 <script src="plan.js"></script>
 <script src="daychart.js?v=20261120b"></script>
 <script src="daysum.js?v=20261120c"></script>
-<script src="sync.js?v=20261128a"></script>
+<script src="sync.js?v=20261128b"></script>
 <script>
 /* ===== 資料核心：要備份的資料清單、開頁那一刻的資料指紋、還原、存檔失敗提示（要在其他程式之前跑） ===== */
 (function(){
@@ -2337,7 +2346,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
   var K=['plan.tpl.v3','plan.dayedit.v1','plan.kbscore.v1','plan.state.v3','plan.pomo.v1','plan.shop.v1','plan.scores.v1','plan.scores.v2','plan.quiz.v1','plan.rules.v1',
     'plan.notes.v1','plan.theme.v1','plan.wrong.v1','plan.meta.v1','plan.a11y.v1','plan.hist.v1','plan.journal.v1','plan.unlock.v1','plan.ask.v1','plan.pace.v1',
     'plan.books.v1','plan.review.v1','plan.wrongcfg.v1','plan.easy.v1','plan.todo.v1','plan.pet.v1','plan.checks.v1','plan.bank.v1','plan.ach.v1','plan.vocab.v1','plan.vrev.v1',
-    'plan.parent.v1'];
+    'plan.parent.v1','plan.wake.v1','plan.room.v1'];
   window.__DATA_KEYS=K;
   // 家長版看寵物（2026-11-07）：parent.html 用 iframe 打開 index.html?pv=1，資料拿家長頁讀到的雲端備份，
   // 放進記憶體裡的假 localStorage——這一頁怎麼點都不會寫回任何地方、也不會同步（沒有 token）。
@@ -2376,7 +2385,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     //   兩台用一樣的規則砍，合併時「一邊刪掉、一邊沒動」就是刪掉，不會打架
     window.__adPrune=function(ad){
       var lim=new Date(), ks=Object.keys(ad); lim.setDate(lim.getDate()-60);
-      ks.forEach(function(k){ var m=k.match(/^[dL]\|(\d+)-(\d+)-(\d+)$/); if(m && new Date(+m[1],m[2]-1,+m[3])<lim) delete ad[k]; });
+      ks.forEach(function(k){ var m=k.match(/^[dLwW]\|(\d+)-(\d+)-(\d+)$/); if(m && new Date(+m[1],m[2]-1,+m[3])<lim) delete ad[k]; });
       ks=Object.keys(ad); for(var i=0;i<ks.length-400;i++) delete ad[ks[i]];
       return ad;
     };
@@ -2609,7 +2618,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     ['月曆',  [4], null, 1],          // 舊入口（存過的分頁、別的程式叫 __showTab(2)）→「日程 → 月曆」
     ['錯題',  [13]],
     ['紀錄',  [21,14,20], ['進度','成績','日誌']],
-    ['獎勵',  [15,22,16,17,18]],
+    ['獎勵',  [15,23,22,16,17,18]],   // 11-28：23＝我的房間（room.js）
     ['計畫',  [12], null, 1],         // 舊入口 →「日程 → 整年計畫」
     ['設定',  [19]]
   ];
@@ -3229,7 +3238,18 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
       }
       out.push(o);
     });
-    (backlog||[]).forEach(function(b){ out.push({id:'b'+(i++)+dk, n:b.n, t:'欠帳', m:b.m, bk:1, c:b.c||''}); });
+    // 11-29 他說「有一些欠帳好像沒有清乾淨」：只有一份的任務（考古題、帶頁碼的講義）——今天已經排了同一項、或以前就做完了，就不再列成欠帳。
+    //   例：熬夜往前寫的彰中生物沒寫完 → 變欠帳，原本那天（11/30）又排一次，會出現兩次；舊裝置把 11/23 就寫完的北一女地科帶回來當欠帳。
+    //   每天都有的同名任務（補習作業、拍錯題照…）照舊，每一天的份各自算
+    var bkHave={}, bkDone=null; out.forEach(function(x){ bkHave[x.n]=1; });
+    (backlog||[]).forEach(function(b){
+      if(KB_RE.test(b.n) || /p\.\d/.test(b.n)){
+        if(bkHave[b.n]) return;
+        bkDone=bkDone||doneNames(); if(bkDone[b.n]) return;
+        bkHave[b.n]=1;
+      }
+      out.push({id:'b'+(i++)+dk, n:b.n, t:'欠帳', m:b.m, bk:1, c:b.c||''});
+    });
     try{
       var due=(window.__wrongDue?window.__wrongDue():[]).length;
       if(due) out.push({id:'w'+(i++)+dk, n:'錯題複習 '+due+' 題（闔上答案重做）', t:'錯題本', m:Math.min(60,due*6)});
@@ -6705,6 +6725,114 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     {n:'東京',e:'🗼',s:'人形燒',se:'🍘',tier:3,need:'地圖',bg:['#D2DDF2','#A7B8E0']},{n:'北海道',e:'⛄',s:'白色戀人',se:'🍪',tier:3,need:'地圖',bg:['#EAF2FB','#C5D8EE']},
     {n:'首爾',e:'🏯',s:'年糕',se:'🍢',tier:3,need:'地圖',bg:['#F2E2CF','#D8B996']}
   ];
+  // ===== 11-28 明信片、紀念品變多（他：「把寵物的明信片、禮物變多點樣式，不然都超多重複的」）=====
+  // 景點：[名稱, 主角 emoji, 配角 emoji（空白隔開）, 地面, 牠寫的話, 旗標]；旗標 n＝一定是晚上、r＝一定下雨、w＝一定下雪
+  var SCENES={
+    '旗津':[['渡輪','⛴️','🌊 🐦','sea','搭渡輪吹海風，好舒服！'],['海水浴場','🏖️','🐚 🦀','beach','沙子好燙，腳腳在跳舞'],['彩虹教堂','⛪','🌈','street','在彩虹教堂前面拍照打卡'],
+      ['海產街','🦐','🦑 🐟','street','海鮮好新鮮，我只吃一點點'],['夕陽海岸','🌅','🐦 ⛵','sea','旗津的夕陽是橘子色的']],
+    '台南':[['赤崁樓','🏯','🌳','temple','古蹟好漂亮，好有歷史感'],['安平古堡','🏰','🚩','grass','站在城牆上看海'],['擔仔麵','🍜','🍤 🥢','street','擔仔麵加一顆滷蛋！'],
+      ['神農街','🏮','🏮 🎐','street','老街的燈籠一盞一盞亮了','n'],['孔廟','📜','🌿 🙏','temple','幫你拜託孔子保佑考試順利']],
+    '嘉義':[['檜意森活村','🏡','🌲','forest','木頭房子香香的'],['阿里山小火車','🚂','🌲 🌲','mount','小火車嘟嘟出發！'],['雞肉飯','🍗','🍚','street','雞肉飯配味噌湯'],
+      ['文化路夜市','🏮','🍢 🍧','street','夜市好多好吃的','n'],['蘭潭','🦆','🌳','lake','在湖邊散步']],
+    '台中':[['彩虹眷村','🎨','🌈 🖌️','street','牆壁上畫滿了彩虹'],['國家歌劇院','🎭','🎶','city','建築像洞穴一樣好特別'],['太陽餅','🥮','☕','street','太陽餅裡面沒有太陽'],
+      ['逢甲夜市','🏮','🍡 🧋','street','人好多，我差點走丟','n'],['高美濕地','🌅','🦀 🌬️','beach','風車配夕陽，像一幅畫']],
+    '鹿港':[['天后宮','🏮','🙏','temple','幫你求了一個平安符'],['九曲巷','🧱','🏘️','street','巷子彎彎曲曲像迷宮'],['牛舌餅','🥠','🍵','street','牛舌餅烤得香噴噴'],
+      ['紅磚老街','🏘️','🏮','street','紅磚老街好復古'],['燈會','🎐','🏮 ✨','street','晚上的燈籠像星星','n']],
+    '日月潭':[['環湖遊艇','⛵','🌊','lake','湖水是綠寶石的顏色'],['纜車','🚡','⛰️','mount','坐纜車飛過山頭'],['紅茶','🍵','🍃','grass','日月潭紅茶香香甜甜'],
+      ['自行車道','🚲','🌳','lake','騎腳踏車環湖一圈'],['湖上日出','🌄','🐦','lake','早起看湖上的日出']],
+    '九份':[['茶樓','🏮','🏮 🏮','street','燈籠一盞一盞亮起來','n'],['芋圓','🍡','🍧','street','芋圓 QQ 的，好想帶回家'],['山城階梯','🏘️','🌫️','mount','樓梯好多，腿好痠'],
+      ['山海景','🌊','⛰️','sea','從山上看得到海'],['雨天老街','☔','🌧️','street','九份常常下雨，我撐了小傘','r']],
+    '花蓮':[['七星潭','🌊','🪨','beach','石頭海灘，浪聲好大'],['清水斷崖','🏞️','🌊','mount','山直接掉進海裡，好壯觀'],['麻糬','🍡','🍵','street','麻糬黏在我的鬍鬚上'],
+      ['賞鯨','🐋','🐬 🌊','sea','看到海豚跳出水面！'],['東大門夜市','🏮','🍢','street','夜市好熱鬧','n']],
+    '宜蘭':[['礁溪溫泉','♨️','🛁','grass','泡溫泉泡到睡著'],['龜山島','🐢','🌊','sea','龜山島真的好像一隻烏龜'],['三星蔥油餅','🥞','🧅','street','三星蔥好香'],
+      ['太平山','🌲','🌫️','forest','霧裡的森林像童話'],['幾米廣場','🚂','🌈','street','小火車廣場好可愛']],
+    '台北':[['台北 101','🏙️','🎆','city','101 好高，脖子好痠'],['珍珠奶茶','🧋','🧋','street','半糖少冰，珍珠加倍'],['故宮','🏛️','🥬','grass','看到翠玉白菜了！'],
+      ['士林夜市','🏮','🍗 🍢','street','雞排比我的臉還大','n'],['象山夜景','🌃','✨','city','爬上象山看台北夜景','n'],['動物園','🐼','🐨','grass','跟貓熊打招呼']],
+    '阿里山':[['雲海日出','🌄','☁️','mount','雲海上面的日出好美'],['神木','🌳','🌲 🌲','forest','神木比一百個我還高'],['森林小火車','🚂','🌲','forest','小火車鑽過森林'],
+      ['高山茶園','🍵','🍃','mount','山上的茶好香'],['櫻花季','🌸','🌸 🌸','forest','整座山都變成粉紅色']],
+    '合歡山':[['雪景','⛄','❄️','snow','第一次摸到雪，好冰！','w'],['星空','🌌','✨ ⭐','mount','星星多到數不完','n'],['高山杜鵑','🌺','⛰️','mount','山上開滿了花'],
+      ['高麗菜田','🥬','🥬 🥬','field','高麗菜一顆比我還大'],['武嶺','⛰️','🚴','mount','到了台灣公路的最高點！']],
+    '太魯閣':[['燕子口','🏞️','🐦','mount','峽谷裡有好多燕子'],['長春祠','⛩️','💧','mount','瀑布從祠堂旁邊流下來'],['吊橋','🌉','🌊','mount','走吊橋腳都在抖'],
+      ['部落小米','🌾','🍡','field','小米麻糬甜甜的'],['水簾洞','💧','🌲','forest','水簾洞涼涼的']],
+    '墾丁':[['南灣','🏖️','⛱️','beach','在南灣玩水'],['浮潛','🐠','🐟 🪸','sea','看到好多彩色的魚'],['綠豆蒜','🥣','🍧','street','綠豆蒜冰冰涼涼'],
+      ['墾丁大街','🏮','🍹','street','大街晚上好熱鬧','n'],['龍磐草原','🌅','🌬️','grass','在懸崖邊吹海風']],
+    '澎湖':[['跨海大橋','🌉','🌊','sea','橋好長，下面都是海'],['雙心石滬','💕','🌊','sea','看到兩個愛心形狀的石頭'],['黑糖糕','🍰','☕','street','黑糖糕軟綿綿'],
+      ['花火節','🎆','🎇','sea','天空開滿了煙火！','n'],['仙人掌冰','🌵','🍧','beach','仙人掌冰是紫色的']],
+    '綠島':[['海龜','🐢','🌊','sea','跟海龜一起游泳'],['朝日溫泉','♨️','🌊','sea','在海邊泡溫泉'],['哈巴狗岩','🐕','🪨','sea','石頭真的像一隻狗'],
+      ['海草冰','🍧','🍧','beach','海草冰 QQ 的'],['星空','🌌','✨','beach','島上的星星好亮','n']],
+    '蘭嶼':[['拼板舟','🛶','🌊','sea','拼板舟的雕刻好漂亮'],['飛魚季','🐟','🐟 🐟','sea','飛魚真的會飛！'],['山羊','🐐','🐐','grass','路上有好多山羊'],
+      ['珊瑚礁','🪸','🐠','sea','海水清到看得見底'],['夕陽','🌅','⛵','sea','蘭嶼的夕陽紅通通']],
+    '京都':[['伏見稻荷','⛩️','⛩️ ⛩️','temple','鳥居一個接一個，走不完'],['金閣寺','🏯','🌊','lake','金閣寺金光閃閃'],['嵐山竹林','🎋','🎋 🎋','forest','竹子好高，風吹沙沙響'],
+      ['抹茶','🍵','🍡','street','抹茶有點苦，配糰子剛好'],['和服散步','👘','🌸','street','穿和服在老街散步']],
+    '東京':[['東京鐵塔','🗼','✨','city','東京鐵塔紅白色的好漂亮'],['淺草雷門','🏮','⛩️','temple','雷門的大燈籠比我還大！'],['澀谷十字路口','🚦','🚶 🚶','city','綠燈一亮，大家一起過馬路'],
+      ['富士山','🗻','🌸','mount','天氣好，看得到富士山'],['拉麵','🍜','🥢','street','拉麵湯頭好濃'],['晴空塔夜景','🌃','✨','city','晴空塔的夜景好亮','n']],
+    '北海道':[['雪祭','⛄','❄️','snow','雪雕好大一座','w'],['小樽運河','🛶','🏮','lake','運河邊的燈好溫暖','n'],['薰衣草田','💜','🌸','field','整片紫色的花田'],
+      ['白色戀人','🍪','🥛','street','白色戀人甜甜的'],['狐狸村','🦊','❄️','snow','跟小狐狸打招呼','w']],
+    '首爾':[['景福宮','🏯','👑','temple','宮殿好大好氣派'],['南山塔','🔒','💝','city','在南山塔掛了一個鎖'],['辣炒年糕','🍢','🌶️','street','辣炒年糕辣辣的'],
+      ['明洞','🛍️','🧋','city','明洞好多商店'],['漢江公園','🌉','🍗','sea','在漢江邊吃炸雞','n']]
+  };
+  // 紀念品：每個地方 4 種（第一種是以前就有的那個），旅行回來先挑還沒有的
+  var SOUVS={
+    '旗津':[['旗魚黑輪','🍢'],['烤小卷','🦑'],['貝殼風鈴','🎐'],['渡輪模型','⛴️']],
+    '台南':[['擔仔麵','🍜'],['芒果乾','🥭'],['安平劍獅','🦁'],['小城堡模型','🏯']],
+    '嘉義':[['雞肉飯','🍗'],['方塊酥','🍘'],['小火車模型','🚂'],['檜木香包','🪵']],
+    '台中':[['太陽餅','🥮'],['鳳梨酥','🍍'],['彩虹畫筆','🖍️'],['歌劇院模型','🎭']],
+    '鹿港':[['牛舌餅','🥠'],['蝦猴酥','🦐'],['平安符','🙏'],['手工燈籠','🏮']],
+    '日月潭':[['紅茶','🍵'],['香菇茶葉蛋','🥚'],['邵族木雕','🗿'],['小帆船','⛵']],
+    '九份':[['芋圓','🍡'],['草仔粿','🍙'],['紅燈籠吊飾','🏮'],['九份茶壺','🫖']],
+    '花蓮':[['麻糬','🍡'],['剝皮辣椒','🌶️'],['鯨魚吊飾','🐋'],['七星潭石頭','🪨']],
+    '宜蘭':[['蔥油餅','🥞'],['鴨賞','🦆'],['金棗糕','🍊'],['溫泉蛋','🥚']],
+    '台北':[['珍珠奶茶','🧋'],['牛軋糖','🍬'],['101 模型','🏙️'],['白菜吊飾','🥬']],
+    '阿里山':[['高山茶','🍵'],['山葵','🌿'],['檜木筷子','🥢'],['櫻花書籤','🌸']],
+    '合歡山':[['高麗菜','🥬'],['雪花玻璃球','❄️'],['杜鵑押花','🌺'],['登山徽章','🏅']],
+    '太魯閣':[['小米麻糬','🍡'],['大理石擺飾','🪨'],['手工織布','🧵'],['燕子吊飾','🐦']],
+    '墾丁':[['綠豆蒜','🥣'],['恆春洋蔥','🧅'],['貝殼項鍊','🐚'],['衝浪板吊飾','🏄']],
+    '澎湖':[['黑糖糕','🍰'],['仙人掌冰淇淋','🌵'],['干貝醬','🦪'],['文石','🌀']],
+    '綠島':[['海草冰','🍧'],['海龜娃娃','🐢'],['梅花鹿吊飾','🦌'],['浮潛面鏡','🤿']],
+    '蘭嶼':[['飛魚乾','🐟'],['拼板舟模型','🛶'],['山羊吊飾','🐐'],['芋頭','🍠']],
+    '京都':[['抹茶','🍵'],['生八橋','🥟'],['御守','🧧'],['狐狸面具','🦊']],
+    '東京':[['人形燒','🍘'],['東京鐵塔模型','🗼'],['招財貓','🐱'],['富士山杯','🗻']],
+    '北海道':[['白色戀人','🍪'],['哈密瓜','🍈'],['木雕熊','🐻'],['薰衣草香包','💜']],
+    '首爾':[['年糕','🍢'],['韓國海苔','🍙'],['韓服娃娃','🎎'],['愛情鎖','🔒']]
+  };
+  var SOUV={}; Object.keys(SOUVS).forEach(function(dn){ SOUVS[dn].forEach(function(x){ SOUV[x[0]]={e:x[1], d:dn}; }); });
+  var SOUV_N=Object.keys(SOUV).length, SCENE_N=Object.keys(SCENES).reduce(function(a,k){ return a+SCENES[k].length; },0);
+  function souvE(nm){ var x=SOUV[nm]; if(x) return x.e; var D=DESTS.filter(function(d){ return d.s===nm; })[0]; return D?D.se:'🎁'; }
+  function souvD(nm){ var x=SOUV[nm]; if(x) return x.d; var D=DESTS.filter(function(d){ return d.s===nm; })[0]; return D?D.n:''; }
+  function souvPick(s,dn,n){   // 旅行回來帶的紀念品：先挑還沒有的
+    var L=(SOUVS[dn]||[[destOf(dn).s,destOf(dn).se]]).map(function(x){ return x[0]; }), out=[];
+    for(var i=0;i<n;i++){
+      var un=L.filter(function(nm){ return !s.souv[nm] && out.indexOf(nm)<0; });
+      out.push((un.length && Math.random()<.8)?un[Math.floor(Math.random()*un.length)]:L[Math.floor(Math.random()*L.length)]);
+    }
+    return out;
+  }
+  var COLD={'北海道':1,'合歡山':1,'首爾':1,'阿里山':1};
+  function pickW(r,w){ var a=0; for(var i=0;i<w.length;i++){ a+=w[i]; if(r<a) return i; } return 0; }
+  function scenesOf(dn){ return SCENES[dn]||[[dn, destOf(dn).e, '', 'grass', '']]; }
+  // 一張明信片的樣子。11-28 以後寄的存在卡片上（sc 景點、tm 時段 0 清晨／1 白天／2 黃昏／3 晚上、wx 天氣 0 晴／1 多雲／2 雨／3 雪、
+  //   ps 動作、mi 左右翻、fr 框 0 一般／1 郵票／2 閃亮）；以前的舊卡用寄出的時間算出固定的樣子（每台裝置一樣）
+  // 打散比較好的雜湊（舊卡的寄出時間只差幾分鐘，原本的 rnd 會算出一樣的結果）
+  function h01(str){ var h=2166136261; for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); }
+    h^=h>>>16; h=Math.imul(h,0x85ebca6b); h^=h>>>13; h=Math.imul(h,0xc2b2ae35); h^=h>>>16; return (h>>>0)/4294967296; }
+  // 舊卡（沒有 sc）照同一個地方的寄出順序輪流分景點：10 張東京會先把 6 個景點都輪過一次
+  //   （以前一次補算好幾顆番茄鐘時，好幾張是同一毫秒寄的，寄出時間一模一樣，所以要用順序分）。順序記在不會存檔的 _r 上
+  function rankOld(album){ var by={}; (album||[]).forEach(function(c,ix){ if(c && c.sc==null) (by[c.d]=by[c.d]||[]).push([c,ix]); });
+    Object.keys(by).forEach(function(dn){ by[dn].sort(function(a,b){ return (a[0].at-b[0].at)||(b[1]-a[1]); }).forEach(function(x,i){
+      try{ Object.defineProperty(x[0],'_r',{value:i, enumerable:false, configurable:true}); }catch(e){} }); }); }
+  var CGN=0;
+  function cardLook(c){
+    var rk=c._r, L=scenesOf(c.d), key=String(c.at)+'|'+c.d+(rk!=null?'|'+rk:'');
+    var sc=(c.sc!=null?c.sc:(rk!=null?rk+Math.floor(h01(c.d+'off')*L.length):Math.floor(h01(key+'sc')*L.length)))%L.length, S=L[sc], f=S[5]||'';
+    var tm=c.tm!=null?c.tm:pickW(h01(key+'tm'),[.15,.5,.2,.15]);
+    var wx=c.wx!=null?c.wx:pickW(h01(key+'wx'),[.6,.25,.15,0]);
+    if(f.indexOf('n')>=0) tm=3;
+    if(f.indexOf('r')>=0) wx=2;
+    if(f.indexOf('w')>=0) wx=3; else if(wx===3 && !COLD[c.d]) wx=1;
+    var ps=c.ps!=null?c.ps:Math.floor(h01(key+'ps')*5), mi=c.mi!=null?c.mi:(h01(key+'mi')<.5?1:0);
+    var fr=c.fr!=null?c.fr:(h01(key+'fr')<.04?2:(h01(key+'fs')<.4?1:0));
+    return {S:S, sc:sc, tm:tm, wx:wx, ps:ps, mi:mi, fr:fr};
+  }
   // 野生動物：在哪塊地出現、要連續照顧幾天；第一次出現記進圖鑑。mv：怎麼動（flap 拍翅、hop 跳著走、peck 啄地）
   var ANIMALS=[
     {id:'butterfly',n:'蝴蝶',e:'🦋',land:0,fly:1,mv:'flap',streak:0,p:.85},{id:'sparrow',n:'麻雀',e:'🐦',land:0,fly:1,streak:0,p:.7},
@@ -6775,7 +6903,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
   function streakMult(n){ return n>=30?1.5:(n>=14?1.3:(n>=7?1.2:(n>=3?1.1:1))); }
 
   /* ---- 存取 ---- */
-  function petState(){ var s=ls(PK,null)||{}; ['gone','album','dead','wilt','stumps','seeds'].forEach(function(k){ s[k]=s[k]||[]; });
+  function petState(){ var s=ls(PK,null)||{}; ['gone','album','dead','wilt','stumps','seeds'].forEach(function(k){ s[k]=s[k]||[]; }); rankOld(s.album);
     ['souv','dex','quests','weekly','pomoLog','acc','flags'].forEach(function(k){ s[k]=s[k]||{}; });
     ['gold','clover','bonusFood','tickets','bentos','heals','trips','maxBond'].forEach(function(k){ s[k]=s[k]||0; }); return s; }
   function savePet(s){ sv(PK,s); }
@@ -7087,7 +7215,19 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 
   /* ---- 旅行（旅蛙制度） ---- */
   function cardChance(t,tr){ return Math.min(.95,(.45+(t.tool==='相機'?.25:0)+(t.charm?.15:0)+.08*(tr||0))*(t.bento?2:1)); }
-  function addCard(s,dest,p){ s.album.unshift({d:dest, at:Date.now(), name:p.name, sp:p.sp, wear:p.wear||'', v:Math.floor(Math.random()*3)}); s.album=s.album.slice(0,300); }
+  function addCard(s,dest,p){   // 11-28：先挑這個地方還沒寄過的景點；時段、天氣、動作、框隨機（寫在卡片上，每台看到的一樣）
+    var L=scenesOf(dest), seen={}, un=[], i;
+    s.album.forEach(function(c){ if(c.d===dest) seen[cardLook(c).sc]=1; });
+    for(i=0;i<L.length;i++) if(!seen[i]) un.push(i);
+    var mo=new Date().getMonth(), cold=COLD[dest] && (mo===11||mo<=1), f=null;
+    try{ f=festOf(); }catch(e){}
+    var c={d:dest, at:Date.now(), name:p.name, sp:p.sp, wear:p.wear||'', v:Math.floor(Math.random()*3),
+      sc:(un.length && Math.random()<.85)?un[Math.floor(Math.random()*un.length)]:Math.floor(Math.random()*L.length),
+      tm:pickW(Math.random(),[.15,.5,.2,.15]), wx:pickW(Math.random(),cold?[.4,.2,.1,.3]:[.6,.25,.15,0]),
+      ps:Math.floor(Math.random()*5), mi:Math.random()<.5?1:0, fr:Math.random()<.04?2:(Math.random()<.4?1:0)};
+    if(f && f.e) c.fe=f.e;
+    s.album.unshift(c); s.album=s.album.slice(0,300);
+  }
   function tripTick(s,att){
     var p=s.pet, ev=[]; if(!p) return ev;
     var now=Date.now();
@@ -7099,10 +7239,10 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
       }
       if(now>=p.trip.backAt){
         var D=destOf(p.trip.dest), n=1+(p.trip.charm?1:0)+(p.trip.bento?1:0)+(((p.tal||{}).trip||0)>=3?1:0);
-        s.souv[D.s]=(s.souv[D.s]||0)+n;
+        var sg=souvPick(s,D.n,n), gm={}; sg.forEach(function(nm){ s.souv[nm]=(s.souv[nm]||0)+1; gm[nm]=(gm[nm]||0)+1; });   // 11-28
         if(!p.trip.cards && Math.random()<.3) addCard(s,D.n,p);
         p.mood=Math.min(100,p.mood+15); p.hunger=Math.max(p.hunger,50);
-        ev.push('back|'+D.n+'|'+D.se+' '+D.s+(n>1?' ×'+n:''));
+        ev.push('back|'+D.n+'|'+Object.keys(gm).map(function(nm){ return souvE(nm)+' '+nm+(gm[nm]>1?' ×'+gm[nm]:''); }).join('、'));
         p.trip=null; p.departAt=0;
       }
     } else if(p.bag && p.bag.food){
@@ -7616,7 +7756,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     // 層架：紀念品＋存錢筒
     o+='<rect x="276" y="104" width="150" height="6" rx="2" fill="#9B7652"/><path d="M290 110 l6 8 M412 110 l-6 8" stroke="#9B7652" stroke-width="3"/>';
     var sv2=Object.keys(s.souv).slice(-5);
-    sv2.forEach(function(nm,j){ var D=DESTS.filter(function(d){ return d.s===nm; })[0]; o+='<text x="'+(292+j*22)+'" y="101" font-size="17" text-anchor="middle">'+(D?D.se:'🎁')+'</text>'; });
+    sv2.forEach(function(nm,j){ o+='<text x="'+(292+j*22)+'" y="101" font-size="17" text-anchor="middle">'+souvE(nm)+'</text>'; });
     if(!sv2.length) o+='<text x="330" y="98" font-size="10.5" text-anchor="middle" fill="#9B7652">（紀念品架）</text>';
     o+=piggySVG(404,104,sav);
     if(has.frame) o+=furnSVG('frame',night);
@@ -7627,7 +7767,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     var cards=s.album.slice(0,6);
     for(var c=0;c<6;c++){
       var cx=464+(c%3)*50, cy=34+Math.floor(c/3)*44, cd=cards[c];
-      if(cd) o+='<g transform="rotate('+((c%2?3:-3))+' '+(cx+21)+' '+(cy+16)+')"><rect x="'+cx+'" y="'+cy+'" width="42" height="32" rx="2" fill="#fff" stroke="#E5D3BB"/><rect x="'+(cx+2)+'" y="'+(cy+2)+'" width="38" height="20" fill="'+destOf(cd.d).bg[0]+'"/><text x="'+(cx+21)+'" y="'+(cy+19)+'" font-size="14" text-anchor="middle">'+destOf(cd.d).e+'</text><circle cx="'+(cx+21)+'" cy="'+(cy+2)+'" r="2" fill="#C0504D"/></g>';
+      if(cd) o+='<g transform="rotate('+((c%2?3:-3))+' '+(cx+21)+' '+(cy+16)+')"><rect x="'+cx+'" y="'+cy+'" width="42" height="32" rx="2" fill="#fff" stroke="#E5D3BB"/><rect x="'+(cx+2)+'" y="'+(cy+2)+'" width="38" height="20" fill="'+destOf(cd.d).bg[0]+'"/><text x="'+(cx+21)+'" y="'+(cy+19)+'" font-size="14" text-anchor="middle">'+cardLook(cd).S[1]+'</text><circle cx="'+(cx+21)+'" cy="'+(cy+2)+'" r="2" fill="#C0504D"/></g>';
       else o+='<rect x="'+cx+'" y="'+cy+'" width="42" height="32" rx="2" fill="none" stroke="#C49A6C" stroke-dasharray="3 3"/>';
     }
     if(has.lamp) o+=furnSVG('lamp',night);
@@ -7651,13 +7791,64 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
       o+='<rect x="44" y="42" width="120" height="86" fill="#9FB4FF" opacity=".06" pointer-events="none"/>'; }
     return o+'<g class="fp-fx" data-leaf="" data-water="" data-night="0"></g></svg>';
   }
+  // 11-28：明信片照「景點＋時段＋天氣＋寵物動作＋左右＋框」畫（以前一個地方只有一種圖：背景色＋一個 emoji）
+  var CSKY=[['#FBD3C4','#F9EBD0'],null,['#F7A46B','#E9787A'],['#1B2550','#3C4C8C']];
+  var CGND={sea:['#5BA9D6','#3E8EC2'],beach:['#F1DFAE','#E6CC8E'],grass:['#9CCB7E','#7FB463'],street:['#BDB6AC','#A39C92'],city:['#A9ADB8','#8E93A0'],
+    mount:['#8FB27D','#6F9762'],snow:['#F4F8FC','#DCE6F0'],lake:['#6FB7C9','#4F9DB4'],forest:['#7DAE6A','#5E9152'],temple:['#E3D2B4','#CDB894'],field:['#A8CF7B','#8DBB5F']};
+  function cloudP(x,y,s,op){ return '<g transform="translate('+x+' '+y+') scale('+s+')" fill="#fff" opacity="'+(op||.85)+'"><ellipse rx="16" ry="7"/><ellipse cx="10" cy="-5" rx="10" ry="7"/><ellipse cx="-9" cy="-3" rx="8" ry="6"/></g>'; }
+  function waveP(y,op){ var d='M-6 '+y; for(var i=0;i<13;i++) d+=' q5 -3.5 10 0 t10 0'; return '<path d="'+d+'" stroke="#fff" stroke-width="1.3" fill="none" opacity="'+op+'"/>'; }
+  function groundSVG(t,night){
+    var G=CGND[t]||CGND.grass, o='', i;
+    if(t==='mount'||t==='snow') o+='<path d="M-12 96 L40 50 L86 96 Z" fill="'+(t==='snow'?'#E6EEF7':'#7E9C8E')+'" opacity=".85"/><path d="M60 96 L120 38 L176 96 Z" fill="'+(t==='snow'?'#F3F7FC':'#8FAE9B')+'" opacity=".8"/>'
+      +'<path d="M108 50 L120 38 L132 50 L126 48 L120 53 L114 48 Z" fill="#fff" opacity=".85"/>';
+    if(t==='city') for(i=0;i<9;i++){ var h=16+Math.round(rnd('cty'+i)*38); o+='<rect x="'+(i*28-6)+'" y="'+(94-h)+'" width="23" height="'+h+'" fill="#7D8597" opacity=".5"/>'; }
+    if(t==='street') for(i=0;i<6;i++){ var hh=12+Math.round(rnd('stt'+i)*16), x=i*42-8; o+='<path d="M'+x+' 94 v-'+hh+' l17 -9 l17 9 v'+hh+' Z" fill="#C79B7A" opacity=".5"/>'; }
+    if(t==='forest') for(i=0;i<10;i++){ var fh=24+Math.round(rnd('frs'+i)*20), fx=i*26-8; o+='<path d="M'+fx+' 94 l12 -'+fh+' l12 '+fh+' Z" fill="#4E8A55" opacity=".7"/>'; }
+    if(t==='temple') o+='<rect x="10" y="56" width="5" height="38" fill="#C0504D" opacity=".75"/><rect x="44" y="56" width="5" height="38" fill="#C0504D" opacity=".75"/><rect x="2" y="50" width="56" height="7" rx="2" fill="#A93A36" opacity=".8"/><rect x="6" y="61" width="48" height="4" fill="#A93A36" opacity=".7"/>';
+    if(t==='lake') o+='<path d="M-10 94 Q60 64 130 90 Q190 68 250 92 V96 H-10 Z" fill="#7DAA7A" opacity=".85"/>';
+    if(t==='beach') o+='<rect y="88" width="240" height="10" fill="#5BA9D6"/>'+waveP(92,.6);
+    o+='<rect y="94" width="240" height="28" fill="'+G[0]+'"/><rect y="109" width="240" height="13" fill="'+G[1]+'" opacity=".6"/>';
+    if(t==='sea'||t==='lake') o+=waveP(101,.55)+waveP(113,.4);
+    if(t==='street'||t==='city') o+='<path d="M0 113 H240" stroke="#fff" stroke-width="1.6" stroke-dasharray="10 8" opacity=".7"/>';
+    if(t==='field') for(i=0;i<4;i++) o+='<path d="M0 '+(99+i*6)+' H240" stroke="#6E9E46" stroke-width="1.3" opacity=".55"/>';
+    if(t==='snow') for(i=0;i<5;i++) o+='<ellipse cx="'+(20+i*50)+'" cy="'+(104+(i%2)*8)+'" rx="14" ry="3" fill="#fff" opacity=".8"/>';
+    if(night) o+='<rect width="240" height="122" fill="#0E1433" opacity=".22"/>';
+    return o;
+  }
   function cardSVG(c){
-    var D=destOf(c.d), d=new Date(c.at), px=[52,74,44][c.v||0], ps=[1.15,1,1.25][c.v||0];
-    return '<svg viewBox="0 0 240 160" role="img" aria-label="'+esc(c.name)+'在'+D.n+'的明信片"><defs><linearGradient id="cg'+c.at+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+D.bg[0]+'"/><stop offset="1" stop-color="'+D.bg[1]+'"/></linearGradient></defs>'
-      +'<rect width="240" height="160" rx="8" fill="url(#cg'+c.at+')"/><circle cx="200" cy="28" r="12" fill="#fff" opacity=".5"/><text x="170" y="96" font-size="64" text-anchor="middle">'+D.e+'</text>'
-      +'<ellipse cx="'+px+'" cy="122" rx="'+(16*ps)+'" ry="3.5" fill="#000" opacity=".15"/><g transform="translate('+px+' 122) scale('+ps+')">'+rigSVG(c.sp||'cat',{mood:85, acc:c.wear||''})+'</g>'
-      +'<rect y="128" width="240" height="32" fill="#fff" opacity=".92"/><text x="10" y="149" font-size="13" fill="#333">'+esc(c.name)+' 在 '+D.n+'</text>'
-      +'<text x="230" y="149" font-size="11" text-anchor="end" fill="#777">'+(d.getMonth()+1)+'/'+d.getDate()+'</text></svg>';
+    var D=destOf(c.d), K=cardLook(c), S=K.S, d=new Date(c.at), id='cg'+(++CGN), night=K.tm===3, i;
+    var sky=K.tm===1?D.bg:CSKY[K.tm], px=[52,74,44][c.v||0], sc=[1.15,1,1.25][c.v||0];
+    var o='<svg viewBox="0 0 240 160" role="img" aria-label="'+esc(c.name)+'在'+D.n+'・'+S[0]+'的明信片"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sky[0]+'"/><stop offset="1" stop-color="'+sky[1]+'"/></linearGradient>'
+      +'<clipPath id="'+id+'c"><rect width="240" height="160" rx="8"/></clipPath></defs><g clip-path="url(#'+id+'c)"><rect width="240" height="160" fill="url(#'+id+')"/>';
+    // 天空：月亮星星、太陽、雲
+    if(night){ o+='<circle cx="204" cy="26" r="11" fill="#FFF6C8"/><circle cx="209" cy="22" r="9.5" fill="'+sky[0]+'"/>';
+      for(i=0;i<16;i++) o+='<circle cx="'+Math.round(rnd(c.at+'sx'+i)*236)+'" cy="'+Math.round(4+rnd(c.at+'sy'+i)*66)+'" r="'+(rnd(c.at+'sr'+i)<.3?1.3:.75)+'" fill="#fff" opacity=".85"/>'; }
+    else if(K.wx<2) o+='<circle cx="'+(K.tm===0?38:(K.tm===2?34:204))+'" cy="'+(K.tm===1?26:56)+'" r="'+(K.tm===1?12:15)+'" fill="'+(K.tm===2?'#FFD08A':(K.tm===0?'#FFE3B0':'#fff'))+'" opacity="'+(K.tm===1?.6:.9)+'"/>';
+    if(K.wx>=1){ var co=K.wx>=2?.95:.85; o+=cloudP(56,28,1,co)+cloudP(150,18,.8,co)+(K.wx>=2?cloudP(104,38,1.15,co)+cloudP(208,34,.9,co):''); }
+    o+=groundSVG(S[3],night);
+    // 配角、主角
+    // 配角：鳥、星星、煙火這類放天上，其他放地上
+    var sub=(S[2]||'').split(' ').filter(Boolean), skyS=[[120,58,17],[70,42,14]], gndS=[[214,114,15],[106,113,14],[136,116,13]], si=0, gi=0;
+    sub.forEach(function(e){ var up=/🐦|✨|⭐|🎆|🎇|🌈|☁️|🌫️|🌬️|🎶|💝|🦋|🎐|🏮/.test(e), q=up?skyS[si++%2]:gndS[gi++%3];
+      o+='<text x="'+q[0]+'" y="'+q[1]+'" font-size="'+q[2]+'" text-anchor="middle">'+e+'</text>'; });
+    o+='<text x="172" y="104" font-size="54" text-anchor="middle">'+S[1]+'</text>';
+    // 寵物：站著、揮手、吃東西、拍照、比愛心（晚上那種會睡著）
+    var sleep=K.ps===4 && night, food=(SOUVS[c.d]||[[0,D.se]])[0][1], prop=['', '👋', food, '📷', sleep?'💤':'💗'][K.ps];
+    o+='<ellipse cx="'+px+'" cy="120" rx="'+(16*sc)+'" ry="3.5" fill="#000" opacity=".15"/><g transform="translate('+px+' 120) scale('+(K.mi?-sc:sc)+' '+sc+')">'+rigSVG(c.sp||'cat',{mood:88, acc:c.wear||'', pose:sleep?'sleep':'stand'})+'</g>';
+    if(prop) o+='<text x="'+(px+(K.ps===4?14:20))+'" y="'+(K.ps===4?82:104)+'" font-size="'+(K.ps===2?15:13)+'" text-anchor="middle">'+prop+'</text>';
+    // 天氣
+    if(K.wx===2) for(i=0;i<16;i++){ var rx=Math.round(rnd(c.at+'rx'+i)*240), ry=Math.round(rnd(c.at+'ry'+i)*110); o+='<path d="M'+rx+' '+ry+' l-3 9" stroke="#E8F1FA" stroke-width="1.2" opacity=".8"/>'; }
+    if(K.wx===3) for(i=0;i<22;i++) o+='<circle cx="'+Math.round(rnd(c.at+'wx'+i)*240)+'" cy="'+Math.round(rnd(c.at+'wy'+i)*116)+'" r="'+(rnd(c.at+'wr'+i)<.4?1.8:1.1)+'" fill="#fff" opacity=".9"/>';
+    // 框：郵票、閃亮（少見）、節日戳章
+    if(K.fr===1) o+='<g transform="translate(8 8)"><rect width="24" height="28" fill="#fff" stroke="#C9B79C" stroke-dasharray="2 1.6"/><text x="12" y="20" font-size="14" text-anchor="middle">'+D.e+'</text></g>'
+      +'<g transform="translate(34 22)" opacity=".55"><circle r="11" fill="none" stroke="#6b4a32" stroke-width="1"/><text y="3" font-size="6.5" text-anchor="middle" fill="#6b4a32">'+(d.getMonth()+1)+'.'+d.getDate()+'</text></g>';
+    if(c.fe) o+='<text x="226" y="20" font-size="14" text-anchor="middle">'+c.fe+'</text>';
+    o+='<rect y="122" width="240" height="38" fill="#fff" opacity=".93"/>'
+      +'<text x="10" y="138" font-size="12" fill="#333">'+esc(c.name)+' 在 '+D.n+'・'+S[0]+'</text>'
+      +'<text x="230" y="138" font-size="10.5" text-anchor="end" fill="#777">'+(d.getMonth()+1)+'/'+d.getDate()+'</text>'
+      +(S[4]?'<text x="10" y="153" font-size="10" fill="#6b6b6b">「'+S[4]+'」</text>':'')+'</g>';
+    if(K.fr===2) o+='<rect x="1.5" y="1.5" width="237" height="157" rx="7" fill="none" stroke="#E2B53B" stroke-width="3"/><text x="226" y="153" font-size="11" text-anchor="end">✨</text>';
+    return o+'</svg>';
   }
 
   /* ---- 動起來：寵物（走路、把戲、吃飯、睡覺）、訪客、雲、落葉、螢火蟲、對話泡泡 ---- */
@@ -8716,9 +8907,25 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
   }
 
   /* ---- 番茄鐘禮物：昨天、今天每 2 顆番茄鐘 1 份（一天最多 4 份），點寵物或「🎁 收禮物」收下；更早的沒收就算了 ---- */
+  // 11-28 寶物變多：13 → 70 種（舊的 13 種 id 不變）；t 稀有度 1 普通／2 少見／3 稀有／4 傳說；mo＝只有這幾個月找得到（季節限定）
   var TRS=[{id:'acorn',n:'橡實',e:'🌰',t:1},{id:'maple',n:'楓葉',e:'🍁',t:1},{id:'feather',n:'羽毛',e:'🪶',t:1},{id:'shell',n:'貝殼',e:'🐚',t:1},{id:'mush',n:'小香菇',e:'🍄',t:1},{id:'daisy',n:'小黃花',e:'🌼',t:1},
+    {id:'pencil',n:'短短的鉛筆',e:'✏️',t:1},{id:'clip',n:'迴紋針',e:'📎',t:1},{id:'crayon',n:'蠟筆',e:'🖍️',t:1},{id:'bmark',n:'書籤',e:'🔖',t:1},{id:'ruler',n:'三角板',e:'📐',t:1},
+    {id:'pebble',n:'圓圓的石頭',e:'🪨',t:1},{id:'twig',n:'小樹枝',e:'🪵',t:1},{id:'berry',n:'野莓',e:'🫐',t:1},{id:'rice',n:'稻穗',e:'🌾',t:1},{id:'tulip',n:'鬱金香',e:'🌷',t:1},
+    {id:'sunfl',n:'向日葵',e:'🌻',t:1},{id:'leaf',n:'嫩葉',e:'🍃',t:1},{id:'candy',n:'糖果',e:'🍬',t:1},{id:'peanut',n:'花生',e:'🥜',t:1},{id:'yarn',n:'毛線球',e:'🧶',t:1},
+    {id:'button',n:'鈕扣',e:'🔘',t:1},{id:'dice',n:'骰子',e:'🎲',t:1},{id:'balloon',n:'氣球',e:'🎈',t:1},{id:'yoyo',n:'溜溜球',e:'🪀',t:1},{id:'kite',n:'小風箏',e:'🪁',t:1},
+    {id:'sock',n:'一隻襪子',e:'🧦',t:1},{id:'straw',n:'草莓',e:'🍓',t:1},
+    {id:'scarf',n:'圍巾',e:'🧣',t:1,mo:[12,1,2]},{id:'mitten',n:'手套',e:'🧤',t:1,mo:[12,1,2]},{id:'sakura',n:'櫻花瓣',e:'🌸',t:1,mo:[2,3,4]},
+    {id:'melon',n:'西瓜',e:'🍉',t:1,mo:[6,7,8]},{id:'fallleaf',n:'落葉',e:'🍂',t:1,mo:[9,10,11]},
     {id:'chime',n:'風鈴',e:'🎐',t:2},{id:'puzzle',n:'拼圖片',e:'🧩',t:2},{id:'key',n:'舊鑰匙',e:'🗝️',t:2},{id:'bell',n:'小鈴鐺',e:'🔔',t:2},
-    {id:'gem',n:'寶石',e:'💎',t:3},{id:'compass',n:'古董指南針',e:'🧭',t:3},{id:'star',n:'流星碎片',e:'🌠',t:3}];
+    {id:'coin',n:'古錢幣',e:'🪙',t:2},{id:'watch',n:'懷錶',e:'🕰️',t:2},{id:'teddy',n:'小熊玩偶',e:'🧸',t:2},{id:'ribbon',n:'蝴蝶結',e:'🎀',t:2},{id:'mirror',n:'小鏡子',e:'🪞',t:2},
+    {id:'candle',n:'蠟燭',e:'🕯️',t:2},{id:'tmap',n:'藏寶圖碎片',e:'📜',t:2},{id:'vase',n:'陶罐',e:'🏺',t:2},{id:'koi',n:'鯉魚旗',e:'🎏',t:2},{id:'doll',n:'俄羅斯娃娃',e:'🪆',t:2},
+    {id:'amulet',n:'藍眼睛護身符',e:'🧿',t:2},{id:'pearl',n:'珍珠貝',e:'🦪',t:2},{id:'scope',n:'小望遠鏡',e:'🔭',t:2},{id:'music',n:'音樂盒',e:'🎼',t:2},
+    {id:'snowf',n:'雪花結晶',e:'❄️',t:2,mo:[12,1,2]},{id:'xtree',n:'小聖誕樹',e:'🎄',t:2,mo:[12]},{id:'redenv',n:'紅包',e:'🧧',t:2,mo:[1,2]},
+    {id:'pumpkin',n:'小南瓜',e:'🎃',t:2,mo:[10]},{id:'mooncake',n:'月餅',e:'🥮',t:2,mo:[9]},
+    {id:'gem',n:'寶石',e:'💎',t:3},{id:'compass',n:'古董指南針',e:'🧭',t:3},{id:'star',n:'流星碎片',e:'🌠',t:3},
+    {id:'crown',n:'小皇冠',e:'👑',t:3},{id:'cup',n:'金盃',e:'🏆',t:3},{id:'ball',n:'水晶球',e:'🔮',t:3},{id:'planet',n:'迷你行星',e:'🪐',t:3},
+    {id:'rainbow',n:'彩虹碎片',e:'🌈',t:3},{id:'scale',n:'龍的鱗片',e:'🐲',t:3},
+    {id:'hglass',n:'時光沙漏',e:'⏳',t:4},{id:'trident',n:'海神三叉戟',e:'🔱',t:4},{id:'comet',n:'彗星的尾巴',e:'☄️',t:4},{id:'egg',n:'神秘的蛋',e:'🥚',t:4},{id:'moon',n:'月亮碎片',e:'🌙',t:4}];
   var GIFT_MAX=4;
   function giftTier(i){ return i>=4?3:(i===3?2:1); }
   function giftDays(){ var y=d0(); y.setDate(y.getDate()-1); return [kk(y),kk(d0())]; }
@@ -8730,7 +8937,9 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     return out;
   }
   function giftPick(s,g){   // 第幾份決定稀有度；同一級裡優先給還沒有的（用日期當種子，不能重抽）
-    var pool=TRS.filter(function(z){ return z.t===giftTier(g.i); }), have=s.trs||{}, un=pool.filter(function(z){ return !have[z.id]; });
+    var tr=giftTier(g.i), up=rnd(g.k+'trsUp'+g.i), mo=+String(g.k).split('-')[1];   // 11-28：普通 8%、少見 10%、稀有 6% 會升一級；季節限定的只在那幾個月
+    if((tr===1&&up<.08)||(tr===2&&up<.1)||(tr===3&&up<.06)) tr++;
+    var pool=TRS.filter(function(z){ return z.t===tr && (!z.mo || z.mo.indexOf(mo)>=0); }), have=s.trs||{}, un=pool.filter(function(z){ return !have[z.id]; });
     var list=(un.length && rnd(g.k+'trsU'+g.i)<.75)?un:pool;
     return list[Math.floor(rnd(g.k+'trs'+g.i)*list.length)%list.length];
   }
@@ -8744,15 +8953,15 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     giftDays().forEach(function(k){ if(got[k]) keep[k]=got[k]; }); s.trsGot=keep;
     savePet(s);
     var home=(petCtx||{}).scene==='home';
-    flash.push('🎁 '+esc(p.name)+' 送你 '+it.e+' '+it.n+(it.t===3?'（稀有！）':(it.t===2?'（少見）':''))+(isNew?'：新的寶物，收進「📖 圖鑑」的寶物盒了':'（第 '+have[it.id]+' 個）')+'。'+(L.length>1?'還有 '+(L.length-1)+' 份。':''));
+    flash.push('🎁 '+esc(p.name)+' 送你 '+it.e+' '+it.n+(it.t===4?'（傳說！！）':(it.t===3?'（稀有！）':(it.t===2?'（少見）':'')))+(isNew?'：新的寶物，收進「📖 圖鑑」的寶物盒了':'（第 '+have[it.id]+' 個）')+'。'+(L.length>1?'還有 '+(L.length-1)+' 份。':''));
     afterPaint.push(function(){ if(!petA) return; petA.q=[]; petA.act=null;
       petDo(home?'sniff':'dig',{dur:home?1:1.3}); petDo('present',{dur:1.8,e:it.e}); petDo('say',{txt:isNew?'送你！是'+it.n+'喔':'又找到'+it.n+'了！'}); });
     paintPet(); return true;
   }
   function trsPanel(s,p){
-    var have=s.trs||{}, own=TRS.filter(function(z){ return have[z.id]; }).length, TN=['','每 2 顆番茄鐘','一天第 3 份（6 顆番茄鐘）','一天第 4 份（8 顆番茄鐘）'];
+    var have=s.trs||{}, own=TRS.filter(function(z){ return have[z.id]; }).length, TN=['','每 2 顆番茄鐘','一天第 3 份（6 顆番茄鐘）','一天第 4 份（8 顆番茄鐘）','傳說：稀有那份偶爾升級'], MN=function(z){ return z.mo?z.mo.join('、')+' 月限定':TN[z.t]; };
     return '<div class="fp-panel" style="margin-top:14px"><h4>🎁 寶物盒 '+own+' / '+TRS.length+' <span>每天每做 2 顆番茄鐘，'+(p?esc(p.name):'寵物')+'會找到 1 份寶物（一天最多 4 份：第 3 份少見、第 4 份稀有）</span></h4><div class="fp-dex">'
-      +TRS.map(function(z){ var n=have[z.id]; return '<div class="'+(n?'on':'')+'"><span class="e">'+(n?z.e:'❔')+'</span><b>'+(n?z.n:'？？？')+'</b><small>'+(n?'×'+n:TN[z.t])+'</small></div>'; }).join('')+'</div></div>';
+      +TRS.map(function(z){ var n=have[z.id]; return '<div class="'+(n?'on':'')+'"><span class="e">'+(n?z.e:'❔')+'</span><b>'+(n?z.n:'？？？')+'</b><small>'+(n?'×'+n:MN(z))+'</small></div>'; }).join('')+'</div></div>';
   }
 
   /* ---- 讀書夥伴、睡前、節日：閒置動作、打招呼、說的話 ---- */
@@ -9202,9 +9411,20 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
         +'<p class="fp-gone">吃的只補飽足和心情，不算「有照顧」——照顧還是要靠讀書。生病看獸醫可以馬上好。</p>'
         +'<p class="fp-msg" id="fp-msg" aria-live="polite">'+flash.join('<br>')+'</p></div>';
     }
-    if(tabk==='album') body+='<div class="fp-panel"><h4>明信片 '+s.album.length+' 張</h4>'+(s.album.length?'<div class="fp-cards">'+s.album.slice(0,24).map(cardSVG).join('')+'</div>'+(s.album.length>24?'<p class="fp-gone">只列最新 24 張。</p>':''):'<p class="fp-gone">還沒有明信片。到「家」幫牠打包便當，牠出門旅行時你做番茄鐘，牠就會寄回來。</p>')+'</div>';
-    if(tabk==='souv'){ var ks=Object.keys(s.souv); body+='<div class="fp-panel"><h4>紀念品 '+ks.length+' / '+DESTS.length+'</h4>'+(ks.length?'<div class="fp-items">'+ks.map(function(nm){ var D=DESTS.filter(function(d){ return d.s===nm; })[0]; return '<span class="fp-chip"><span class="e">'+(D?D.se:'🎁')+'</span>'+esc(nm)+(D?'<small>'+D.n+'</small>':'')+' ×'+s.souv[nm]+'</span>'; }).join('')+'</div>':'<p class="fp-gone">還沒有紀念品。旅行回來會帶當地特產。</p>')
-      +'<p class="fp-gone">還沒去過：'+DESTS.filter(function(d){ return !s.souv[d.s]; }).map(function(d){ return d.n+(d.need?'（要'+d.need+'）':''); }).join('、')+'</p></div>'; }
+    if(tabk==='album'){   // 11-28：多了景點收集數
+      var spots={}; s.album.forEach(function(c){ spots[c.d+'|'+cardLook(c).sc]=1; });
+      body+='<div class="fp-panel"><h4>明信片 '+s.album.length+' 張 <span>收集到 '+Object.keys(spots).length+' / '+SCENE_N+' 個景點；同一個地方會先寄還沒寄過的景點，時段、天氣、動作也每張不一樣，偶爾有閃亮框</span></h4>'
+        +(s.album.length?'<div class="fp-cards">'+s.album.slice(0,36).map(cardSVG).join('')+'</div>'+(s.album.length>36?'<p class="fp-gone">只列最新 36 張。</p>':''):'<p class="fp-gone">還沒有明信片。到「家」幫牠打包便當，牠出門旅行時你做番茄鐘，牠就會寄回來。</p>')+'</div>'; }
+    if(tabk==='souv'){   // 11-28：每個地方 4 種紀念品
+      var ks=Object.keys(s.souv), byD={};
+      ks.forEach(function(nm){ var dn=souvD(nm)||'其他'; (byD[dn]=byD[dn]||[]).push(nm); });
+      body+='<div class="fp-panel"><h4>紀念品 '+ks.length+' / '+SOUV_N+' 種 <span>每個地方有 4 種，旅行回來會先帶還沒有的</span></h4>'
+        +(ks.length?DESTS.filter(function(d){ return byD[d.n]; }).map(function(d){
+          return '<p class="fp-gone" style="margin:8px 0 4px"><b>'+d.e+' '+d.n+'</b></p><div class="fp-items">'+(SOUVS[d.n]||[[d.s,d.se]]).map(function(x){ var c2=s.souv[x[0]];
+            return c2?'<span class="fp-chip"><span class="e">'+x[1]+'</span>'+esc(x[0])+' ×'+c2+'</span>':'<span class="fp-chip" style="opacity:.5"><span class="e">❔</span>？？？</span>'; }).join('')+'</div>'; }).join('')
+          +(byD['其他']?'<div class="fp-items">'+byD['其他'].map(function(nm){ return '<span class="fp-chip"><span class="e">🎁</span>'+esc(nm)+' ×'+s.souv[nm]+'</span>'; }).join('')+'</div>':'')
+        :'<p class="fp-gone">還沒有紀念品。旅行回來會帶當地特產。</p>')
+        +'<p class="fp-gone">還沒去過：'+DESTS.filter(function(d){ return !byD[d.n]; }).map(function(d){ return d.n+(d.need?'（要'+d.need+'）':''); }).join('、')+'</p></div>'; }
     if(tabk==='dex'){
       body+='<div class="fp-panel"><h4>森林圖鑑 '+Object.keys(s.dex).length+' / '+ANIMALS.length+'</h4>';
       for(var LD=0;LD<LANDS.length;LD++){
@@ -9630,6 +9850,19 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     var x=Math.min(b.sav,Math.floor(m*b.auto/100)); if(x<=0) return 0;
     b.sav-=x; blog(b,-x,'取消勾選：扣回自動存的 '+x); saveBank(b); return x;
   };
+  // 11-28 假日起床簽到用：總資產＝錢包（正的部分）＋活存＋定存中＋考試定存中＋科目股市值＋籌碼×0.8（換回點數的價值）。欠款是負債，不算
+  window.__assets=function(){
+    var b=bankState(), h=allHist(), pts=wallet(), stk=0, fix=0, bond=0, V=ls('plan.vocab.v1',{})||{};
+    stkMemo={}; STOCKS.forEach(function(x){ var hh=b.stk[x[0]]; if(hh&&hh.sh) stk+=hh.sh*stkNow(h,x); }); stk=Math.round(stk);
+    b.fixed.forEach(function(f){ if(f.st==='open') fix+=f.amt; }); b.bonds.forEach(function(o){ if(o.st==='open') bond+=o.amt; });
+    var chips=Math.round((+V.chips||0)*.8);
+    return {pts:pts, sav:b.sav, fix:fix, bond:bond, stk:stk, chips:chips, T:Math.max(0,pts)+b.sav+fix+bond+stk+chips};
+  };
+  // 活存直接加減（帶編號，兩台都算到同一筆時 sync.js 只留一筆）；活存不會變負的，回傳真的加減了多少
+  window.__bankAdj=function(n,why,aid){
+    var b=bankState(); n=Math.round(+n||0); if(n<0) n=-Math.min(b.sav,-n); if(!n) return 0;
+    b.sav+=n; if(n>0) b.st.maxSav=Math.max(b.st.maxSav,b.sav); blog(b,n,why,aid); if(aid) bAd(b,aid,n); saveBank(b); return n;
+  };
   // 科目股（2026-11-02 加）：每科一支股票，股價＝前 7 天（不含今天）這科任務的完成率，40～160 點；7 天都沒有這科任務就是 100。
   // 押自己會把落後的科目補起來：買進落後的科目、把它讀完，股價就漲。買賣各收 3% 手續費，成本合計有上限（STK.cap；11-11 起 30000）。
   // ===== 科目股 v2（2026-11-10 使用者：「改得更像真的股票，不要全部都是我控制的，多點隨機性，也可以參考當天時事」）=====
@@ -9752,7 +9985,9 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
       +bnTab('bond','考試定存',tab==='bond')+bnTab('stk','📈 科目股',tab==='stk')+bnTab('loan','預支'+(b.loan?' <b class="fp-dot">!</b>':''),tab==='loan')+bnTab('ex','兌換所',tab==='ex')+bnTab('log','帳本',tab==='log')+bnTab('rule','規則',tab==='rule')+'</div><div class="bn-body">';
     var tb=talLv('bank'), savRate=BANK.sav+cr.sav+.2*tb, stkVal=0;
     STOCKS.forEach(function(x){ var hh=b.stk[x[0]]; if(hh&&hh.sh) stkVal+=hh.sh*stkNow(h,x); }); stkVal=Math.round(stkVal);
+    var chipV=Math.round((+((ls('plan.vocab.v1',{})||{}).chips)||0)*.8), totA=Math.max(0,pts)+b.sav+fixSum+bondSum+stkVal+chipV;
     o+='<div class="bn-tiles">'
+      +'<div class="bn-tile"><small>總資產</small><b>'+totA+'</b><em>錢包＋活存＋定存＋股票'+(chipV?'＋籌碼×0.8':'')+'・假日沒起床簽到扣一半</em></div>'
       +'<div class="bn-tile"><small>錢包</small><b>'+pts+'</b><em>可以花的點數</em></div>'
       +'<div class="bn-tile"><small>活存</small><b>'+b.sav+'</b><em>'+(b.loan?'有借款，暫停計息':'有照顧 +'+savRate.toFixed(1)+'%／天'+(b.auto?'・自動存 '+b.auto+'%':''))+'</em></div>'
       +(stkVal?'<div class="bn-tile"><small>科目股市值</small><b>'+stkVal+'</b><em>成本 '+stkCost(b)+'</em></div>':'')
@@ -10382,6 +10617,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 
   /* ---- 給單字賭場（casino.js，打開才載入）用的出入口 ---- */
   window.__petApi={allHist:allHist, studyBlockNow:studyBlockNow, easyMap:easyMap, petState:petState, savePet:savePet, petMini:petMini, bankState:bankState, talent:talLv,
+    rig:function(sp,o){ return rigSVG(sp||'cat',o||{}); },   // 11-28：我的房間（room.js）畫寵物用
     hasAcc:function(id){ return !!petState().acc[id]; },
     giveAcc:function(id){ var s=petState(); s.acc[id]=1; savePet(s); },
     petTouch:function(line){ var s=petState(); if(!s.pet||s.pet.trip) return; touch(s.pet); savePet(s); if(line) flash.push('🎰 '+esc(s.pet.name)+'：'+esc(line)); },
@@ -10488,6 +10724,117 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
   },60000);
   // 11-09 修 C2：賭場每答一題、銀行每按一次、領成就都會叫這個。以前是 paintAll（連看不到的教材進度 436 列都重算），改成只畫正在看的分頁
   window.__petRefresh=function(){ paintFor(window.__tab); };
+})();
+</script>
+
+<script>
+/* ===== 假日起床簽到（2026-11-28 他要的：「如果我假日沒有早上九點前去網站簽到起床，總資產就先扣 50%」）=====
+   假日＝週六、週日、plan.js 的國定假日（寒假的平日不算）。期限 9:00；計畫寫「睡到 11:00」的熬夜隔天，期限改成計畫的起床時間。
+   期限前在「今天」按「我起床了」就過關。沒按：過了期限、下次有裝置打開網站（有開雲端同步的要先跟雲端對過資料，別台可能簽過了）就扣。
+   總資產＝錢包（正的部分）＋活存＋定存中＋考試定存中＋科目股市值＋籌碼×0.8（換回點數的價值）；欠款是負債，不算進來。
+   扣法：扣總資產的一半。錢包、活存各扣一半；定存、股票、籌碼不動，它們那一半先從活存扣、不夠再從錢包扣（錢包可以變負的）。
+   每天最多扣一次：效果編號 w|日期（錢包記在 shop.ad、活存記在 bank.ad），兩台同時扣到時 sync.js 只留一筆。
+   別台的簽到比較晚才同步上來、簽到時間其實在期限前 → 退回那天扣的（編號 W|日期）。
+   資料 plan.wake.v1 = {since:開始算的第一天, ci:{日期:按的時間}, pen:{日期:{t,T,P,pw,ps,ref}}}。
+   since＝這個功能第一次跑的那天（那天的期限已經過了就從隔天）：以前的假日不追溯。 */
+(function(){
+  if(window.__pv) return;
+  var WK='plan.wake.v1', U=window.__U, el=document.getElementById('td-wake'), sig='';
+  function ld(){ var w=U.ls(WK,null); if(!w||typeof w!=='object') w={}; if(!w.ci||typeof w.ci!=='object') w.ci={}; if(!w.pen||typeof w.pen!=='object') w.pen={}; return w; }
+  function pk(k){ var p=String(k).split('-'); return new Date(+p[0],p[1]-1,+p[2]); }
+  function isHol(k){ var w=pk(k).getDay(); return w===0||w===6||!!(window.PLAN&&PLAN.hol&&PLAN.hol[k]); }
+  // 期限（那天 0 點起第幾分鐘）：9:00；計畫的起床時間比 9:00 晚就用計畫的
+  function dlMin(k){
+    var m=9*60, dd=window.PLAN&&PLAN.days&&PLAN.days[k], bs=(dd&&dd.b)||[];
+    for(var i=0;i<bs.length;i++){ var b=bs[i]; if(b && /起床/.test(b[3]||'')){ var t=String(b[0]).split(':'), x=(+t[0])*60+(+t[1]||0); if(x>m) m=x; break; } }
+    return m;
+  }
+  function dlAt(k){ return pk(k).getTime()+dlMin(k)*60000; }
+  function hm(m){ return Math.floor(m/60)+':'+('0'+(m%60)).slice(-2); }
+  function clock(t){ var d=new Date(t); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+  function md(k){ var p=String(k).split('-'); return p[1]+'/'+p[2]; }
+  function valid(w,k){ var c=+w.ci[k]||0; return !!c && c<dlAt(k); }
+  function penal(k){
+    var A=window.__assets(), P=Math.floor(A.T/2);
+    var pw=Math.floor(Math.max(0,A.pts)/2), ps=Math.floor(A.sav/2), L=Math.max(0,P-pw-ps), x=Math.min(A.sav-ps,L);
+    ps+=x; L-=x; pw+=L;
+    var why=md(k)+' 假日 '+hm(dlMin(k))+' 前沒起床簽到：總資產扣一半';
+    var gs=ps?-window.__bankAdj(-ps,why+'（總資產 '+A.T+'）','w|'+k):0;
+    if(pw) window.__award(-pw,why+'（總資產 '+A.T+(gs?'，活存另扣 '+gs:'')+'）',true,{aid:'w|'+k});
+    return {t:Date.now(), T:A.T, P:pw+gs, pw:pw, ps:gs};
+  }
+  function refund(k,p){
+    var why=md(k)+' 其實有在 '+hm(dlMin(k))+' 前起床簽到（別台裝置晚同步上來）：退回扣的';
+    if(p.ps) window.__bankAdj(p.ps,why,'W|'+k);
+    if(p.pw) window.__award(p.pw,why,true,{aid:'W|'+k});
+  }
+  // 結算：從 since 到今天，每個期限已過的假日看有沒有簽到
+  function settle(){
+    if(window.__settleOK && !window.__settleOK()) return;
+    if(!window.__assets || !window.__bankAdj || !window.__award) return;
+    var w=ld(), now=Date.now(), today=U.d0(), tk=U.kk(today), ch=false, hit=[], back=[];
+    (window.__auto||function(f){ return f(); })(function(){
+      if(!w.since){ var s0=new Date(today.getTime()); if(now>=dlAt(tk)) s0.setDate(s0.getDate()+1); w.since=U.kk(s0); ch=true; }
+      var d=pk(w.since), n=0;
+      while(d<=today && n++<400){
+        var k=U.kk(d); d.setDate(d.getDate()+1);
+        if(!isHol(k) || now<dlAt(k)) continue;
+        var p=w.pen[k];
+        if(valid(w,k)){ if(p && !p.ref){ refund(k,p); p.ref=now; ch=true; back.push(p.P); } continue; }
+        if(p) continue;
+        p=w.pen[k]=penal(k); ch=true; hit.push(p.P);
+      }
+      // 紀錄只留 120 天
+      var lim=new Date(today.getTime()); lim.setDate(lim.getDate()-120);
+      ['ci','pen'].forEach(function(f){ Object.keys(w[f]).forEach(function(k){ if(pk(k)<lim){ delete w[f][k]; ch=true; } }); });
+      if(ch) U.sv(WK,w);
+    });
+    if(window.__fx && window.__fx.banner){
+      if(hit.length) window.__fx.banner('☀️ 假日沒在期限前起床簽到，總資產扣了一半（−'+hit.reduce(function(a,b){ return a+b; },0)+'）');
+      else if(back.length) window.__fx.banner('☀️ 找到別台的起床簽到，扣的退回來了');
+    }
+    if(hit.length||back.length){ sig=''; if(window.__petRefresh) try{ window.__petRefresh(); }catch(e){} }
+  }
+  function paint(){
+    if(!el) return;
+    var w=ld(), now=Date.now(), today=U.d0(), k=U.kk(today), t0=today.getTime(), parts=[], cls='td-med td-wake', btn='';
+    // 這個功能開始之前的假日不算（since 還沒定的第一次：期限前照樣可以簽到）
+    if(isHol(k) && (w.since ? pk(k)>=pk(w.since) : now<dlAt(k))){
+      var dl=dlAt(k), dm=dlMin(k), p=w.pen[k];
+      if(valid(w,k)){ cls+=' ok'; parts.push('☀️ 起床簽到 ✓<small>'+clock(w.ci[k])+'</small>'); }
+      else if(now<dl){
+        var left=Math.ceil((dl-now)/60000);
+        cls+=' due'; btn='<button type="button" class="td-med-b" data-wake="1">我起床了</button>';
+        parts.push('☀️ 假日 '+hm(dm)+' 前起床簽到<small>還有 '+(left>=60?Math.floor(left/60)+' 小時 ':'')+(left%60)+' 分</small><em>沒簽到，總資產扣一半</em>');
+      } else if(p && !p.ref){ cls+=' bad'; parts.push('☀️ 今天 '+hm(dm)+' 前沒起床簽到：總資產扣了一半<small>−'+p.P+'</small><em>錢包 −'+p.pw+'、活存 −'+p.ps+'（總資產原本 '+p.T+'）</em>'); }
+      else if(!p){ cls+=' bad'; parts.push('☀️ 過了 '+hm(dm)+' 還沒起床簽到<em>'+((window.__settleOK && !window.__settleOK())?'跟雲端對完資料就結算（別台簽過就不扣）':'結算中…')+'</em>'); }
+    }
+    var tm=new Date(t0); tm.setDate(tm.getDate()+1); var k2=U.kk(tm);
+    if(isHol(k2) && new Date(now).getHours()>=18){
+      parts.push('☀️ 明天是假日：'+hm(dlMin(k2))+' 前要來網站按「我起床了」<em>沒簽到，總資產扣一半</em>');
+    }
+    // 今天才結算到的、以前的假日（例如週一打開才扣週日的）
+    Object.keys(w.pen).forEach(function(d){ var p=w.pen[d]; if(d!==k && p && !p.ref && p.t>=t0){ cls+=' bad'; parts.push('☀️ '+md(d)+' 沒在 '+hm(dlMin(d))+' 前起床簽到：總資產扣了一半<small>−'+p.P+'</small>'); } });
+    var html=parts.length?'<span>'+parts.join('<br>')+'</span>'+btn:'', s2=cls+'|'+html;
+    if(s2===sig) return; sig=s2;
+    el.hidden=!html; el.className=cls; el.innerHTML=html;
+  }
+  function tick(){ try{ settle(); }catch(e){ if(window.console) console.warn('wake settle',e); } paint(); }
+  if(el) el.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-wake]'); if(!b) return;
+    var w=ld(), k=U.kk(U.d0()), now=Date.now();
+    if(isHol(k) && now<dlAt(k) && !w.ci[k]){
+      w.ci[k]=now; U.sv(WK,w);
+      if(window.__fx && window.__fx.banner) window.__fx.banner('☀️ 早安！起床簽到 ✓');
+    }
+    sig=''; paint();
+  });
+  document.addEventListener('plan:fresh',tick);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) tick(); });
+  window.addEventListener('focus',tick);
+  setInterval(tick,30000);
+  window.__wake={info:function(){ return ld(); }, tick:tick, deadline:function(k){ return hm(dlMin(k)); }, isHol:isHol};
+  tick();
 })();
 </script>
 
@@ -10885,6 +11232,21 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     if(asked) return; asked=true;
     var s=document.createElement('script'); s.src='casino.js?v=20261121a';
     s.onerror=function(){ asked=false; var a=document.getElementById('vc-app'); if(a) a.innerHTML='<p class="fp-care bad">賭場載入失敗（網路不通？），切到別頁再回來會重試。</p>'; };
+    document.head.appendChild(s);
+  }
+  document.addEventListener('plan:tab',check);
+  check();
+})();
+/* ===== 我的房間（11-28）：打開「獎勵 → 我的房間」才載入 room.js ===== */
+(function(){
+  if(window.__pv) return;
+  var asked=false;
+  function check(){
+    if(window.__tab!==5 || window.__sub!==23) return;
+    if(window.__room){ window.__room.show(); return; }
+    if(asked) return; asked=true;
+    var s=document.createElement('script'); s.src='room.js?v=20261128a';
+    s.onerror=function(){ asked=false; var a=document.getElementById('rm-app'); if(a) a.innerHTML='<p class="fp-care bad" style="padding:14px 18px">房間載入失敗（網路不通？），切到別頁再回來會重試。</p>'; };
     document.head.appendChild(s);
   }
   document.addEventListener('plan:tab',check);

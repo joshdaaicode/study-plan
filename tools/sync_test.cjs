@@ -173,5 +173,28 @@ const task = (id, n) => ({ id, n, t: '08:00', m: 60 });
   const h = SM.merge({ 'plan.hist.v1': S({ '2026-11-27': { a: 4, d: 1, m: 30 } }) }, { 'plan.hist.v1': S({ '2026-11-27': { a: 4, d: 3, m: 90 } }) }, { 'plan.hist.v1': S({ '2026-11-27': { a: 4, d: 2, m: 60 } }) }, { keys: ['plan.hist.v1'] });
   ok(JSON.parse(h.doc['plan.hist.v1'])['2026-11-27'].d === 3, '每日紀錄挑勾比較多的');
 }
+// ---- 6. 假日起床簽到（11-28）：兩台同時扣到同一天 → 只扣一次；別台的簽到合併進來 ----
+{
+  const b = { pts: 1000, ad: {}, log: [] };
+  const l = { pts: 500, ad: { 'w|2026-11-29': -500 }, log: [{ t: 2, n: '－500', w: '11/29 假日沒起床簽到', a: 'w|2026-11-29' }] };
+  const r = { pts: 510, ad: { 'w|2026-11-29': -500 }, log: [{ t: 1, n: '－500', w: '11/29 假日沒起床簽到', a: 'w|2026-11-29' }, { t: 3, n: '＋10', w: '完成：x' }] };
+  const { v } = mergeKey('plan.shop.v1', b, l, r, 2, 1);
+  ok(v.pts === 510, '起床簽到扣錢包只算一次，pts 應 510，得 ' + v.pts);
+  ok(v.log.filter((x) => x.a === 'w|2026-11-29').length === 1, '扣錢包的紀錄只留一筆');
+}
+{
+  const b = { sav: 2000, ad: {}, log: [], st: {} };
+  const l = { sav: 600, ad: { 'w|2026-11-29': -1400 }, log: [{ t: 2, n: -1400, w: 'w', a: 'w|2026-11-29' }], st: {} };
+  const r = { sav: 600, ad: { 'w|2026-11-29': -1400 }, log: [{ t: 1, n: -1400, w: 'w', a: 'w|2026-11-29' }], st: {} };
+  const { v } = mergeKey('plan.bank.v1', b, l, r, 2, 1);
+  ok(v.sav === 600, '起床簽到扣活存只算一次，sav 應 600，得 ' + v.sav);
+}
+{
+  const b = { since: '2026-11-29', ci: {}, pen: {} };
+  const l = { since: '2026-11-29', ci: {}, pen: { '2026-11-29': { t: 5, T: 3000, P: 1500, pw: 500, ps: 1000 } } };
+  const r = { since: '2026-11-29', ci: { '2026-11-29': 4 }, pen: {} };
+  const { v } = mergeKey('plan.wake.v1', b, l, r, 2, 1);
+  ok(v.ci['2026-11-29'] === 4 && v.pen['2026-11-29'] && v.pen['2026-11-29'].P === 1500, '簽到和扣款紀錄兩邊都留（下次開頁會退回）');
+}
 console.log((fail ? '✗ ' + fail + ' 項失敗，' : '✓ 全部通過，') + pass + ' 項通過');
 process.exit(fail ? 1 : 0);
