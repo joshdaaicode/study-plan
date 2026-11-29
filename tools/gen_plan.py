@@ -22,7 +22,7 @@ def d(m, day):
 
 
 START, END = d(10, 26), d(5, 16)
-VERSION = '20261117-1'
+VERSION = '20261130-1'   # 11-29 他「照建議重排」：12/1 起全壓科班（數學×3 最重、化學第二）、雄中考古題、寒假衝刺、六回模考
 WDN = '一二三四五六日'                     # date.weekday(): 0 = 週一
 
 # ───────────────────────── 行事曆 ─────────────────────────
@@ -37,10 +37,10 @@ SPRING = OrderedDict([(d(2, 4), '小年夜'), (d(2, 5), '除夕'), (d(2, 6), '�
                       (d(2, 8), '初三'), (d(2, 9), '春節'), (d(2, 10), '春節')])
 REST_DAYS = {d(2, 5), d(2, 6)}            # 除夕、初一：整天休息
 WINTER = (d(1, 21), d(2, 10))
-HANFU = {d(1, 21), d(1, 22), d(1, 25), d(1, 26), d(1, 27), d(1, 28), d(1, 29)}   # 寒輔（暫定，佔上午）
+HANFU = {d(1, 21), d(1, 22), d(1, 25), d(1, 26), d(1, 27), d(1, 28), d(1, 29)}   # 寒輔＝學校寒期學藝活動 1/21–1/29（11-29 校網公告），他定 07:45–12:10
 # 隔週六熬夜補進度（使用者 2026-10-29 定：補習完熬到週日 05:00，隔天睡到 11:00，週日早上的補習作業挪到半夜先寫）
 # 11/21 在二段（11/23）前兩天，改到 11/28；排到科學班初試前。內容由網站自動帶入（還沒寫的複習講義 → 科班考古題往前寫）
-LATE_NIGHTS = [d(11, 7), d(11, 28), d(12, 5), d(12, 19), d(1, 2), d(1, 16), d(1, 30), d(2, 13), d(2, 27)]
+LATE_NIGHTS = [d(11, 7), d(11, 28), d(12, 5), d(12, 19), d(1, 2), d(1, 16), d(1, 31), d(2, 13), d(2, 27)]   # 11-29：1/30 → 1/31（1/31 早上 9 點有雄科班化學課）
 # 臨時熬夜（使用者 10/30 晚上決定）：「今天熬夜的主要目的就是練資優數學和把模考訂正訂正完」，熬到 03:00、隔天 10:00 起床
 # 10/31 晚上 18:00 是科班仿真模考數學；少了早上兩個半小時，使用者選拿掉 14:40 的自然模考準備（W4，固定內容，考古題不會順延；11/1 早上還有兩段自然準備）
 def _late_1030(tpl):
@@ -108,7 +108,59 @@ DAY_NOTES = {
     d(3, 23): '下學期第一次段考（預定，未定案）',
     d(5, 3): '下學期第二次段考（預定，未定案）',
     d(5, 7): '下學期第二次段考（預定，未定案）',
+    # 11-29：補習班寒假衝刺計劃表（P&C×新哲；照片轉錄在 claude 科班\Claude工作資料\20261129_模考成績與補習計劃\）
+    d(12, 22): '明天三模：照常作息，不另外準備（全壓科班）',
+    d(1, 6): '晚上第一次科學班數理仿真模考（站前），資優數學那堂如果照常上課跟我說',
+    d(1, 23): '寒假衝刺開始；早上英文課就是「科學班英文考題解析」（要先找導師登記）',
+    d(1, 27): '週三資優數學如果照常上課（跟衝刺輔導撞），跟我說',
+    d(2, 1): '下午國文課就是「科學班國文考題解析」（要先找導師登記）',
+    d(2, 3): '週三資優數學如果照常上課（跟衝刺輔導撞），跟我說',
 }
+
+# ─── 11-29：寒假衝刺、六回仿真模考（補習班行程表；醫科生物、霍金班沒排：他沒說有上） ───
+# 每天的固定行程 (開始, 結束, 名稱)；overlay() 會把撞到的讀書槽切掉，前面空 30 分鐘移動／吃飯
+CRAM = {
+    d(1, 6): [('18:00', '21:40', '科學班數理仿真模考 ①（站前）')],
+    d(1, 21): [('18:00', '21:40', '科學班數理仿真模考 ②（站前）')],
+    d(1, 23): [('09:00', '12:00', '雄科班 英文 H（新哲高中部；科學班英文考題解析）'), ('13:30', '16:30', '雄科班 物理① H（高中部）'),
+               ('18:00', '21:40', '資數班（站前）')],
+    d(1, 24): [('09:00', '12:00', '雄科班 化學① H（高中部）'), ('13:30', '16:30', '雄科班 數學 H（高中部）'),
+               ('18:00', '21:40', '科培班（站前）')],
+    d(1, 25): [('18:00', '21:40', '科學班數理仿真模考 ③（站前）')],
+    d(1, 26): [('14:00', '17:00', '實驗報告拿分技巧 ①（站前）'), ('18:00', '21:00', '模擬跑台：物理科（站前）')],
+    d(1, 27): [('14:00', '17:00', '實驗報告拿分技巧 ②（站前）'), ('18:00', '21:00', '衝刺輔導（站前）')],
+    d(1, 28): [('14:00', '17:00', '衝刺輔導（站前）'), ('18:00', '21:40', '科學班數理仿真模考 ④（站前）')],
+    d(1, 29): [('14:00', '17:00', '衝刺輔導（站前）')],
+    d(1, 30): [('09:00', '12:00', '雄科班 物理② H（高中部）'), ('13:30', '16:30', '雄科班 數學② H（高中部）'),
+               ('18:00', '21:40', '資數班（站前）')],
+    d(1, 31): [('09:00', '12:00', '雄科班 化學② H（高中部）'), ('13:20', '16:10', '雄科班 生物 H（高中部）'),
+               ('18:00', '21:40', '科培班（站前）')],
+    d(2, 1): [('13:00', '16:00', '雄科班 國文 H（高中部；科學班國文考題解析）'), ('18:00', '21:00', '模擬跑台：化學科（站前）')],
+    d(2, 2): [('14:00', '17:00', '衝刺輔導（站前）'), ('18:00', '21:40', '科學班數理仿真模考 ⑤（站前）')],
+    d(2, 3): [('14:00', '17:00', '數理模考 達標聚餐（站前）'), ('18:00', '21:00', '衝刺輔導（站前）')],
+    d(2, 11): [('18:00', '21:40', '科學班數理仿真模考 ⑥（站前）')],
+}
+P3Z_START = d(12, 1)        # 全壓科班從這天開始（11/30 以前的日程不動）
+VOC_END = d(3, 12)          # 每天 15 分鐘語文（英文單字／國文形音義）到初試前一天；國英合併 T 要在前 80%（雄中門檻）
+XZ_YEARS = list(range(104, 115))    # 雄中科學班考題 104–114（補習班已發）
+XZ_LANG = (112, 113, 114)           # 語文（國＋英）只寫最近三年熟悉題型
+# 數學加強：常考題型總整理 16 節＋資數筆記彙編 19 個單元（11-29 做好的 PDF）
+MZ_TOPICS = ['外心', '內心・旁心', '重心・中線', '垂心與五心綜合', '角平分線', '全等與旋轉模型', '相似、比例線段與面積比', '圓',
+             '特殊三角形・三角比・多邊形', '坐標・摺紙・最短路徑・軌跡・立體', '代數式：乘法公式・因式分解・根式・指數',
+             '二次方程與二次函數', '不等式與極值', '數列・遞迴・函數・高斯符號', '數論', '計數・機率・邏輯・統計']
+MZ_UNITS = [(1, '合分比與方程式', 2), (2, '不等式', 3), (3, '分式的極值', 6), (4, '根與係數', 7), (5, '降次求值與多項式除法', 11),
+            (6, '二次函數', 13), (7, '質數', 15), (8, '特殊直角三角形與三倍角', 16), (9, '面積比＋孟氏定理', 18),
+            (11, '坐標與直線', 23), (12, '圓與直線、圓與圓', 27), (13, '圓的性質（上）', 32), (13, '圓的性質（下）', 36),
+            (14, '圓冪定理', 41), (15, '托勒密定理', 45), (16, '中線定理', 48), (17, '三角形的心（上）', 51),
+            (17, '三角形的心（下）', 55), (18, '全等與旋轉', 58), (19, '立體幾何', 62), (20, '10/31 模考重算', 64)]
+# 化學加強：筆試觀念（科培班化學講義＋化學筆記）與實作（跑台化學實作 T 32 最低）交錯
+CZ_TOPICS = ['原子結構、週期表與化學鍵', '化學式、莫耳與化學計量', '化學反應式的計算（限量試劑、產率）', '氣體性質與氣體定律',
+             '溶液與濃度（重量百分率、莫耳濃度、稀釋）', '酸鹼與 pH（化學筆記第 10 節 log 入門）', '酸鹼中和與滴定計算',
+             '氧化還原與金屬活性', '電池與電解', '反應速率與速率定律（化學筆記第 5、7 節）', '化學平衡與勒沙特列原理',
+             '反應熱與熱化學', '有機化合物與聚合物', '沉澱與離子檢驗']
+CZ_LABS = ['酸鹼滴定（指示劑、終點判斷、數據算濃度）', '反應速率（濃度、溫度、催化劑怎麼控制變因）', '平衡移動（顏色變化看勒沙特列）',
+           '金屬活性與氧化還原（置換反應現象）', '電解與電池（電極反應、怎麼測電壓）', '沉澱反應與離子檢驗（顏色、溶解度）',
+           '氣體製備與收集（排水法、向上／向下排氣）', '物質分離（色層分析、蒸餾、再結晶、過濾）']
 
 # ───────────────────────── 教材 ─────────────────────────
 BK = {
@@ -379,6 +431,49 @@ def kb_queue():
     return out
 
 
+def xz_queue():
+    """11-29：雄中科學班考題 104–114（補習班已發）。舊的年份先寫，最新的留到後面；每年 數學→自然 限時，下一輪再訂正。"""
+    out = []
+    lim = '計時、不查資料；寫完先不要看解答。正式時間：數學 100 分鐘、自然（化生 70＋物地 70，舊年份分科考就照題本時間）'
+    fix = '對答案：錯的每題用紅筆重算或寫出正確理由；沒有解答的題目標起來問老師；拍照給 Claude 檢查'
+    for y in XZ_YEARS:
+        out.append(T('kb', '科班考古｜雄中 %d 數學 限時作答（雄中科學班考題）' % y, lim, kb='雄中 %d 數學' % y))
+        out.append(T('kb', '科班考古｜雄中 %d 自然 限時作答（雄中科學班考題）' % y, lim, kb='雄中 %d 自然' % y))
+        out.append(T('kbfix', '科班考古｜雄中 %d 數學 訂正' % y, fix))
+        out.append(T('kbfix', '科班考古｜雄中 %d 自然 訂正' % y, fix))
+        if y in XZ_LANG:
+            out.append(T('kbr', '雄中 %d 語文（國文＋英文）練習：60 分鐘寫完對答案' % y,
+                         '國英合併 T 要在全體前 80% 才過門檻，目的是熟悉題型，不用訂正到很細'))
+    return out
+
+
+def mz_queue():
+    """11-29：數學加強（初試數學×3）：常考題型總整理 16 節和資數筆記彙編各單元交錯。"""
+    a = [T('kbr', '數學加強｜常考題型總整理 第 %d 節〈%s〉：看「看到…就想到」和通用式，挑 5 題蓋住解法重做' % (i + 1, s),
+           '科班筆記\\科班數學_常考題型與通用式總整理_20261118.pdf；錯的打★，下次先重做★題') for i, s in enumerate(MZ_TOPICS)]
+    b = [T('kbr', '數學加強｜資數筆記彙編 第 %d 單元〈%s〉（p.%d 起）：先看重點，再蓋住解法把題目重做' % (n, s, p),
+           '科班筆記\\資數筆記彙編_黑白A4_20261129.pdf；✎ 標的是當時寫錯的地方，特別看') for n, s, p in MZ_UNITS]
+    out = []
+    for i in range(max(len(a), len(b))):
+        if i < len(b): out.append(b[i])
+        if i < len(a): out.append(a[i])
+    return out
+
+
+def cz_queue():
+    """11-29：化學加強：觀念 2 次配實作 1 次（跑台化學筆試 T 38、實作 T 32）。"""
+    con = [T('kbr', '化學加強｜%s：科培班化學講義那個單元重點默寫＋講義題重做＋考古題同主題的錯題重做' % s,
+             '化學筆記有的段落先看；不懂的記到「要問老師」') for s in CZ_TOPICS]
+    lab = [T('kbr', '化學實作｜%s：寫出目的、步驟、注意事項、數據怎麼算、誤差來源' % s,
+             '雄中複試實作佔總成績 60%；一個實驗寫半頁，下次上課拿去問老師') for s in CZ_LABS]
+    out = []
+    while con or lab:
+        for _ in range(2):
+            if con: out.append(con.pop(0))
+        if lab: out.append(lab.pop(0))
+    return out
+
+
 def kb_where(school, subjects, years=(112, 113, 114)):
     """某校某幾科考古題在書上的頁碼，例如 'B 本 p.66–74' 或 'A 本 物理 p.65–91、化學 p.92–111'。"""
     papers = [('A',) + p for p in PAPERS_A] + [('B',) + p for p in PAPERS_B]
@@ -621,8 +716,8 @@ def tpl_full(day, gifted=False):
 
 
 def tpl_hanfu(day, gifted):
-    t = [('06:40', '07:30', 'L', '起床、早餐、出門'), ('07:45', '12:00', 'F', '寒輔（暫定，學校公布後改）'),
-         ('12:00', '13:15', 'L', '午餐＋午睡 20 分'),
+    t = [('06:40', '07:30', 'L', '起床、早餐、出門'), ('07:45', '12:10', 'F', '寒輔（學校寒期學藝活動 07:45–12:10）'),
+         ('12:10', '13:15', 'L', '午餐＋午睡 20 分'),
          ('13:15', '14:45', 'S', 'K1'), ('15:00', '16:30', 'S', 'K2'), ('16:30', '17:00', 'R', '娛樂')]
     if gifted:
         t += [('17:00', '17:40', 'S', 'K3'), ('17:40', '18:00', 'L', '晚餐、出門'), ('18:00', '21:30', 'F', '資優數學'),
@@ -671,6 +766,91 @@ def mins(a, b):
 
 SHORT = {'S3', 'S3w', 'W5', 'H5', 'H8', 'K3'}    # 短槽：放作業或輕量任務
 
+
+def hm(t):
+    return '%02d:%02d' % (t // 60, t % 60)
+
+
+def tm(s):
+    h, m = map(int, s.split(':'))
+    return h * 60 + m
+
+
+# 11-29：12/1–3/12 每天切 15 分鐘語文格 V（英文單字／週二週五國文形音義）：從那天最晚的短槽尾巴切
+V_FROM = {'S3': 15, 'S3w': 15, 'W4': 15, 'H5': 15, 'K3': 15}
+
+
+def add_vocab(tpl, day):
+    if not (P3Z_START <= day <= VOC_END):
+        return tpl
+    for want in ('S3', 'S3w', 'K3', 'H5', 'W4'):
+        for i, (s, e, ty, name) in enumerate(tpl):
+            if ty == 'S' and name == want and mins(s, e) >= 35:
+                cut = hm(tm(e) - V_FROM[want])
+                return tpl[:i] + [(s, cut, 'S', name), (cut, e, 'S', 'V')] + tpl[i + 1:]
+    return tpl
+
+
+# 11-29 他：「禮拜日下午要完全空出來，到二月前」→ 又說「空檔我就是要來補欠帳的…改成每隔兩周才空下補欠帳」：
+# 二月前隔週一次、整個下午空出來補欠帳；挑沒有熬夜的那幾個週末（熬夜那週已經有熬夜補進度）
+SUN_FREE_DAYS = {d(12, 13), d(12, 27), d(1, 10), d(1, 24)}
+
+
+def sunday_free(tpl):
+    """週日 12:00–17:00 之間的讀書槽、娛樂、空檔併成一段「補欠帳的空檔」（Z）；固定行程（補習、寒假衝刺的課）和生活照留。"""
+    lo, hi = tm('12:00'), tm('17:00')
+    keep, z = [], []
+    for s, e, ty, name in tpl:
+        if ty in ('S', 'R') and tm(s) >= lo and tm(e) <= hi:
+            z.append((tm(s), tm(e)))
+        else:
+            keep.append((s, e, ty, name))
+    z.sort()
+    segs = []
+    for a, b in z:      # 相鄰（間隔 15 分鐘內、中間沒有別的行程）才併成一段
+        if segs and a - segs[-1][1] <= 15 and not any(segs[-1][1] < tm(x[1]) and tm(x[0]) < a for x in keep):
+            segs[-1][1] = max(segs[-1][1], b)
+        else:
+            segs.append([a, b])
+    for a, b in segs:
+        keep.append((hm(a), hm(b), 'Z', ''))
+    keep.sort(key=lambda x: (tm(x[0]), tm(x[1])))
+    return keep
+
+
+def overlay(tpl, events):
+    """把固定行程 events [(開始, 結束, 名稱)] 疊到模板上：撞到的讀書槽／生活時段切掉（剩下的讀書槽至少 25 分才留），
+    原本的固定行程（補習、資優數學）被取代；每個行程前空 30 分鐘移動／吃東西、後面 10 分鐘。"""
+    wins = [(tm(s) - 30, tm(e) + 10) for s, e, n in events]
+    out = []
+    for s, e, ty, name in tpl:
+        a, b = tm(s), tm(e)
+        hit = [(x, y) for x, y in wins if x < b and a < y]
+        if not hit:
+            out.append((s, e, ty, name)); continue
+        if ty in ('F', 'R', 'N'):
+            continue
+        segs = [(a, b)]
+        for x, y in hit:
+            segs = [p for sa, sb in segs for p in ((sa, min(sb, x)), (max(sa, y), sb)) if p[1] > p[0]]
+        for sa, sb in segs:
+            if (ty == 'S' and sb - sa >= 25) or (ty == 'L' and sb - sa >= 15):
+                nm = name
+                if ty == 'S' and sb - sa < 60 and name not in SHORT and name != 'V':
+                    nm = 'H8'          # 被切短的格子只放短任務（作業、回想），不放限時作答
+                out.append((hm(sa), hm(sb), ty, nm))
+    for i, (s, e, n) in enumerate(events):
+        pre_s = tm(s) - 30
+        prev_end = max([tm(x[1]) for x in out if tm(x[1]) <= tm(s)] + [0])
+        if prev_end < tm(s):
+            lab = '移動、吃點東西' if tm(s) < 17 * 60 else '吃晚餐、出門'
+            if tm(s) <= 9 * 60 + 30:
+                lab = '出門（帶早餐）'
+            out.append((hm(max(pre_s, prev_end)), s, 'L', lab))
+        out.append((s, e, 'F', n))
+    out.sort(key=lambda x: (tm(x[0]), tm(x[1])))
+    return out
+
 # ───────────────────────── 階段 ─────────────────────────
 
 
@@ -678,8 +858,8 @@ def phase(day):
     if day <= d(10, 29): return 'P0'
     if day <= d(11, 8): return 'P1'
     if day <= d(11, 24): return 'P2'
-    if day <= d(12, 15): return 'P3'
-    if day <= d(12, 24): return 'P3b'
+    if day < P3Z_START: return 'P3'
+    if day <= d(12, 24): return 'P3z'         # 11-29：全壓科班（原本 12/1–12/15 雙軌、12/16–12/24 三模週）
     if day <= d(2, 14): return 'P4'
     if day <= d(3, 13): return 'P5'          # 11-17：初試改 3/13
     if day <= d(3, 27): return 'P6'          # 複試推估 3/27
@@ -690,7 +870,8 @@ def phase(day):
 
 PH_NAME = {
     'P0': '二模衝刺', 'P1': '雙軌（會考 4：科班 6）', 'P2': '二段準備', 'P3': '雙軌（會考 4：科班 6）',
-    'P3b': '三模週', 'P4': '科班全衝', 'P5': '科班最後衝刺：訂正＋限時模擬', 'P6': '複試準備＋會考',
+    'P3b': '三模週', 'P3z': '科班全衝（數學、化學加重）', 'P4': '科班全衝（數學、化學加重）',
+    'P5': '科班最後衝刺：訂正＋限時模擬', 'P6': '複試準備＋會考',
     'P7a': '會考衝刺：4–6 冊＋模考卷', 'P7c': '會考衝刺：第二本講義＋歷屆', 'P7d': '會考最後衝刺：歷屆＋錯題本',
 }
 PH_NOTE = {
@@ -699,7 +880,11 @@ PH_NOTE = {
     'P2': '二段（11/23–24）倒數兩週：會考講義暫停，考古題減半，補習作業照寫。範圍（學校公告）：國文 L4、L5、自學二（L6 考閱讀）、英文 L3～Review 2、數學 1-4～2-2、理化 2-2～3-3、地科第 5–6 章、歷史 L3～4-1、地理第 5–6 課、公民 L3～L4、生物（一年級的卷子）第一冊 2-2～3-2。',
     'P3': '科班優先：三模前會考大約走到第 2 冊＋第 3 冊開頭，剩下的三月接著做。每週日下午的「空檔」先補欠帳。',
     'P3b': '三模（12/23–24）週：模考卷第 2 回限時＋訂正，其餘時間繼續推 1–3 冊。',
-    'P4': '二月中前寫完兩本考古題＋訂正、補習講義複習一輪；會考暫停，三段不準備。',
+    'P3z': '12/1 起全壓科班：數學第一（雄中初試＝數學×3＋自然平均×4，數學 1 分抵自然 3 分）、化學第二（跑台筆試 38、實作 32 最弱）；'
+           '原本會考的格子換成數學加強、化學加強、雄中考古題 104–114。會考只留每天 15 分鐘語文（英文單字；週二、週五國文形音義），'
+           '因為國英合併要在前 80% 才過雄中門檻。三模照考、不另外準備。',
+    'P4': '二月中前寫完兩本考古題＋訂正、雄中考古題 104–114；數學、化學加重。寒假 1/23–2/03 補習班衝刺（行程寫在當天），'
+          '六回科學班數理仿真模考 1/06、1/21、1/25、1/28、2/02、2/11 晚上。會考暫停（每天 15 分鐘語文照做），三段不準備。',
     'P5': '初試（3/13）前四週：第二輪錯題重做、限時模擬、觀念總整理。四模不另外準備。',
     'P6': '初試後到複試（推估 3/27，雄中簡章為準）：一半時間準備複試、一半回會考；沒進複試就把複試格子全部改成會考。',
     'P7a': '先補完 1–3 冊（約 4/2），再走 4–6 冊第一輪；4/3–4/4 連假寫模考卷第 3 回（1–4 冊）；五模 4/15–16。',
@@ -744,6 +929,15 @@ P2M = {
 
 def track(day, ph, slot, kind):
     wk = day.weekday()
+    if slot == 'V':
+        return 'voc'
+    if ph == 'P3z':
+        if not slot.startswith(('S', 'W')):
+            return 'hw' if slot in SHORT else 'kbz'
+        if kind == 'weekend' and wk == 6 and slot == 'W4':
+            return 'free'
+        r = P13[wk].get(slot, 'hw')
+        return 'kbz' if r == 'cap' else r            # 會考的格子 → 科班加重（數學、化學、雄中考古題）
     if kind == 'weekend' and day.weekday() == 6 and slot == 'W4':
         return 'free'
     if kind == 'full' and day.weekday() == 6 and slot == 'H4':
@@ -801,13 +995,33 @@ def build():
     term = Q(term_queue(), 'term')
     fu = Q(fu_queue(), 'fu')
     kb2 = Q(kb_round2(), 'kb2')
+    xz, mz, cz = Q(xz_queue(), 'xz'), Q(mz_queue(), 'mz'), Q(cz_queue(), 'cz')
     stats = defaultdict(lambda: defaultdict(int))
     weekly_kbx = defaultdict(int)
     light_i = [0]
-    rot = {'kbr': 0, 'hw_mon': 0, 'weak': 0}
+    rot = {'kbr': 0, 'hw_mon': 0, 'weak': 0, 'kbz': 0, 'voc_c': 0, 'voc_e': 0}
     # 10/31 兩格考古題往後順延：拿最前面兩格「雄中考古題（還沒發）」來排考古題，12/27 以後回到原本進度、2/14 前排得完
     rot['xz_skip'] = 2
-    KBR_SUBJ = ['資優數學', '物理', '化學', '生物', '地科']
+    # 11-29：補習講義複習照「數學 3、化學 2、物理／生物／地科各 1」輪
+    KBR_SUBJ = ['資優數學', '化學', '資優數學', '物理', '化學', '資優數學', '生物', '地科']
+    KBZ_CYCLE = ['x', 'm', 'c', 'x', 'm', 'c']      # 科班加重（原本會考的格子）：雄中考古題 2、數學 2、化學 2
+
+    def kbz_pop(day):
+        for _ in range(len(KBZ_CYCLE)):
+            k = KBZ_CYCLE[rot['kbz'] % len(KBZ_CYCLE)]
+            rot['kbz'] += 1
+            t = {'m': mz, 'c': cz, 'x': xz}[k].pop()
+            if t:
+                return t
+        return kb.pop() or kbr_review()
+
+    def voc_task(day):
+        if day.weekday() in (1, 4):
+            u = [9, 10, 11, 12, 13][rot['voc_c'] % 5]
+            rot['voc_c'] += 1
+            return T('chi', '國文形音義 15 分：%s %s（保住雄中語文門檻）' % (BK['chi'], un(TOC.CHI, u, u)), '同音、形近字寫錯的抄三遍')
+        rot['voc_e'] += 1
+        return T('eng', '英文單字 15 分：單字賭場錯字本或課綱單字（保住雄中語文門檻）', '每天一點，不要斷；錯的字隔天再考一次')
 
     def light(day=None):
         if day is not None and day >= d(4, 9) and r2q.items and light_i[0] % 2 == 0:
@@ -843,6 +1057,7 @@ def build():
         cap13.items = []
         g = pass1([4, 5, 6])
         # 剩下的 1–3 冊排在最前面
+        # 11-29：全壓科班後三模不準備；模考卷第 2 回不再排（有三模本身），時間留給 1–3 冊
         seq = [T('mock', '四模訂正：初試前沒時間訂正的五科錯題，現在補登記錯題本', '每題一行「為什麼錯」')] + rest13 + interleave(g)
         # 4 冊結束後插入模考卷第 3 回、5 冊結束後插入第 4 回
         def last_idx(vol):
@@ -875,12 +1090,12 @@ def build():
         q7d.items = interleave(g3)
 
     def cap_pop(day, ph):
-        if ph in ('P1', 'P3', 'P3b'):
+        if ph in ('P1', 'P3', 'P3b', 'P3z'):
             t = cap13.pop()
             return t or T('mock', '會考｜1–3 冊錯題本＋講義打★的題目重做', '')
         if not p7_built[0]:
             build_p7()
-        for q in ((q7a,) if ph in ('P6', 'P7a') else (q7a, q7c) if ph == 'P7c' else (q7a, q7d, q7c)):
+        for q in ((q7a,) if ph in ('P6', 'P7a') else (q7a, q7c) if ph == 'P7c' else (q7d, q7a, q7c)):   # 11-29：最後兩週先保住歷屆＋錯題本
             t = q.pop()
             if t:
                 return t
@@ -902,14 +1117,16 @@ def build():
         if n in (4, 14) and rot['xz_skip'] and kb.items:
             rot['xz_skip'] -= 1
             return kb.pop()
-        if n in (4, 14):
-            return T('kbr', '雄中考古題（還沒發 → 改做：考古題錯題重做）', '拿到雄中考古題本後，這格就照年份往下寫')
-        if n == 9:
-            return T('kbr', '自學擴充（自己決定主題：開始前在任務細節寫下要讀什麼）', '')
+        if n in (1, 4, 10, 14):   # 11-29：雄中考古題 104–114 已發，一週 4 格
+            return xz.pop() or kb.pop() or kbz_pop(day)
+        if n in (6, 16):          # 11-29：數學加強（原本 9＝自學擴充）
+            return mz.pop() or kb.pop() or kbr_review()
+        if n == 9:                # 11-29：化學加強
+            return cz.pop() or kb.pop() or kbr_review()
         if n == 19:
             return T('kb', '科班錯題本：本週錯題重做', '')
         t = kb.pop()
-        return t or kbr_review()
+        return t or kbz_pop(day)
 
     plan = OrderedDict()
     day = START
@@ -940,7 +1157,14 @@ def build():
                 tpl = tpl_late_sun(day, kind)
             if day in ONE_LATE:
                 tpl = ONE_LATE[day](tpl)
+            tpl = add_vocab(tpl, day)                  # 11-29：每天 15 分鐘語文
+            if day in CRAM:
+                tpl = overlay(tpl, CRAM[day])          # 11-29：寒假衝刺、仿真模考
+            if day in SUN_FREE_DAYS:
+                tpl = sunday_free(tpl)                 # 11-29：隔週的週日下午整段空出來補欠帳（到 1/31）
             for s, e, ty, name in tpl:
+                if ty == 'Z':
+                    blocks.append((s, e, 'free', '空檔（整個下午）：補欠帳，補完就自由', '二月前隔週一次；沒有欠帳就完全自由', 4)); continue
                 if ty == 'L':
                     blocks.append((s, e, 'life', name, '', 2)); continue
                 if ty == 'N':
@@ -966,8 +1190,15 @@ def build():
                     t = kb.pop() or kbr_review()
                 elif tr == 'kbx':
                     t = kbx_pop(day)
-                elif tr == 'kb2':
-                    t = kb2.pop() or (kbr_review() if day < d(3, 8) else T('kb', '科班錯題本：到期題＋最常錯的題目', ''))
+                elif tr == 'kbz':
+                    t = kbz_pop(day)
+                elif tr == 'voc':
+                    t = voc_task(day)
+                elif tr == 'kb2':      # 11-29：初試前四週輪流：雄中考古題（最新的幾年當全真模擬）、還沒寫的考古題、第二輪
+                    k5 = ['x', 'k', '2'][rot.setdefault('p5', 0) % 3]
+                    rot['p5'] += 1
+                    order = {'x': (xz, kb, kb2), 'k': (kb, xz, kb2), '2': (kb2, xz, kb)}[k5]
+                    t = next((q.pop() for q in order if len(q)), None) or (kbr_review() if day < d(3, 8) else T('kb', '科班錯題本：到期題＋最常錯的題目', ''))
                 elif tr == 'term':
                     t = term.pop() or T('term', '二段｜最弱的一科再做一次總複習', '')
                 elif tr == 'fu':
@@ -995,7 +1226,7 @@ def build():
         if day in EXAM: notes.append(EXAM[day][0] + ('：' + EXAM[day][2] if EXAM[day][2] else ''))
         if day in HOLIDAY: notes.append(HOLIDAY[day])
         if day in SPRING: notes.append(SPRING[day])
-        if day in HANFU: notes.append('寒輔（暫定日期）')
+        if day in HANFU: notes.append('寒輔（學校寒期學藝活動 1/21–1/29）')
         if day in DAY_NOTES: notes.append(DAY_NOTES[day])
         if day.weekday() >= 5 and day <= CRAM_LAST and (day in HOLIDAY or day in SPRING):
             notes.append('連假，補習停課')
@@ -1012,7 +1243,7 @@ def build():
                    'b': [list(b) for b in blocks]}
         day += dt.timedelta(days=1)
 
-    left = {'會考 1–3 冊': len(cap13), '考古題': len(kb), '段考': len(term), '第二輪': len(kb2),
+    left = {'雄中考古題': len(xz), '數學加強': len(mz), '化學加強': len(cz), '會考 1–3 冊': len(cap13), '考古題': len(kb), '段考': len(term), '第二輪': len(kb2),
             'P7a': len(q7a), 'P7c': len(q7c), 'P7d': len(q7d)}
     return plan, stats, left
 
@@ -1049,16 +1280,7 @@ def pinned(day, slot):
         (d(12, 1), 'S1'): T('kbr', '自然學科競賽暖身：理化觀念＋最近考古題的錯題', '後天校內初選'),
         (d(12, 2), 'S3w'): T('kbr', '明天自然學科競賽：只翻公式與錯題，早點睡', ''),
         (d(1, 6), 'S3w'): T('kbr', '明天自然學科競賽複賽（有晉級才需要）：公式卡', '沒晉級就寫補習作業'),
-        # 三模週：模考卷第 2 回
-        (d(12, 19), 'W1'): mock_paper(2, '數學'),
-        (d(12, 19), 'W2'): mock_paper(2, '社會'),
-        (d(12, 19), 'W3'): mock_paper(2, '國文'),
-        (d(12, 19), 'W4'): mock_fix(2, ['數學', '社會', '國文']),
-        (d(12, 20), 'W2'): mock_paper(2, '自然'),
-        (d(12, 20), 'W3'): mock_paper(2, '英文'),
-        (d(12, 21), 'S1'): mock_fix(2, ['自然', '英文']),
-        (d(12, 22), 'S2'): T('mock', '三模第一天考科最後複習：社會、數學、國文', '只看重點整理和錯題，不寫新題'),
-        (d(12, 22), 'S3'): T('mock', '明天三模：公式、年代、易錯字快速過一遍，早點睡', ''),
+        # 三模週：11-29 全壓科班 → 不另外準備（模考卷第 2 回不排）
         # 初試前一天
         (d(3, 12), 'S1'): T('kbr', '初試前一天：觀念總整理那五頁＋錯題紙，不寫新題', ''),
         (d(3, 12), 'S2'): T('kbr', '準備准考證、文具、手錶；洗澡，22:00 前上床', ''),
@@ -1215,7 +1437,7 @@ def exam_day(day, ph, cap_pop, kb, hw_task, kbx_pop, kb2, light):
     # 第二天晚上：訂正＋回到常規
     if ph in ('P4', 'P5'):
         t2 = kbx_pop(day) if ph == 'P4' else (kb2.pop() or T('kb', '科班錯題本：到期題', ''))
-    elif ph in ('P1', 'P2', 'P3', 'P3b'):
+    elif ph in ('P1', 'P2', 'P3', 'P3b', 'P3z'):
         t2 = kb.pop() or T('kbr', '補習講義複習', '')
     else:
         t2 = cap_pop(day, ph)
@@ -1257,11 +1479,22 @@ FIX_1109 = {
 
 
 def apply_fix_1109(plan):
+    # 11-29：12/1 起重排後考古題會提早，未來的那幾筆改成照「任務名稱」在 12/1 以後找（不綁日期）；已經過去的照舊綁日期
+    later = [k for k in plan if D(*map(int, k.split('-'))) >= P3Z_START]
     for day, fixes in FIX_1109.items():
-        blocks = plan[day]['b']
+        future = D(*map(int, day.split('-'))) >= P3Z_START
         for old, new, how in fixes:
-            idx = [i for i, b in enumerate(blocks) if b[3] == old]
-            assert len(idx) == 1, '找不到要改的格子：%s %s' % (day, old)
+            if future:
+                hits = [(k, i) for k in later for i, b in enumerate(plan[k]['b']) if b[3] == old]
+            else:
+                hits = [(day, i) for i, b in enumerate(plan[day]['b']) if b[3] == old]
+            if future and not hits:
+                print('注意：%s 沒排進日程（考古題太多排不下），修正跳過' % old)
+                continue
+            assert len(hits) == 1, '找不到要改的格子：%s %s（%d 個）' % (day, old, len(hits))
+            k, i0 = hits[0]
+            blocks = plan[k]['b']
+            idx = [i0]
             b = list(blocks[idx[0]])
             b[3] = new
             if how is not None:
@@ -1293,7 +1526,7 @@ def main():
         f.write(';\n')
     sys.stdout.reconfigure(encoding='utf-8')
     print('寫出', os.path.normpath(path), os.path.getsize(path), 'bytes,', len(plan), '天')
-    for ph in ['P0', 'P1', 'P2', 'P3', 'P3b', 'P4', 'P5', 'P6', 'P7a', 'P7c', 'P7d']:
+    for ph in ['P0', 'P1', 'P2', 'P3', 'P3b', 'P3z', 'P4', 'P5', 'P6', 'P7a', 'P7c', 'P7d']:
         s = stats[ph]
         tot = sum(s.values())
         if tot:
