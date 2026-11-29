@@ -196,5 +196,24 @@ const task = (id, n) => ({ id, n, t: '08:00', m: 60 });
   const { v } = mergeKey('plan.wake.v1', b, l, r, 2, 1);
   ok(v.ci['2026-11-29'] === 4 && v.pen['2026-11-29'] && v.pen['2026-11-29'].P === 1500, '簽到和扣款紀錄兩邊都留（下次開頁會退回）');
 }
+// ---- 7. 我的房間店面（11-29）：兩台各自做番茄鐘，累計賺的、每天賺的相加；收走的取大；同一天兩台都收錢只算一次 ----
+{
+  const b = { own: { 'h:shop': 1, counter: 1 }, place: [{ id: 'p1', it: 'counter', x: 0, y: 0, r: 0, rm: 'shop' }], earn: 10, sales: { '2026-11-29': 10 }, rate: 5 };
+  const l = { own: { 'h:shop': 1, counter: 1 }, place: [{ id: 'p1', it: 'counter', x: 0, y: 0, r: 0, rm: 'shop' }], earn: 15, sales: { '2026-11-29': 15 }, rate: 5 };
+  const r = { own: { 'h:shop': 1, counter: 1, bed2: 1 }, place: [{ id: 'p1', it: 'counter', x: 0, y: 0, r: 0, rm: 'shop' }, { id: 'p2', it: 'bed2', x: 3, y: 3, r: 0, rm: 'f2' }], earn: 20, sales: { '2026-11-29': 20 }, rate: 5 };
+  const { v } = mergeKey('plan.room.v1', b, l, r, 2, 1);
+  ok(v.earn === 25, '累計賺的兩台相加，應 25，得 ' + v.earn);
+  ok(v.sales['2026-11-29'] === 25, '每天賺的兩台相加，應 25，得 ' + v.sales['2026-11-29']);
+  ok(v.place.length === 2 && v.place.some((p) => p.id === 'p2' && p.rm === 'f2'), '別台擺在二樓的家具合併進來');
+}
+{
+  const { v } = mergeKey('plan.room.v1', { earn: 120, outMax: 0 }, { earn: 120, outMax: 100 }, { earn: 120, outMax: 120 }, 2, 1);
+  ok(v.outMax === 120, '收走的取大，應 120，得 ' + v.outMax);
+  const b = { pts: 1000, ad: {}, log: [] };
+  const l = { pts: 1120, ad: { 'T|2026-11-29': 120 }, log: [{ t: 2, n: '＋120', w: '店面', a: 'T|2026-11-29' }] };
+  const r = { pts: 1120, ad: { 'T|2026-11-29': 120 }, log: [{ t: 1, n: '＋120', w: '店面', a: 'T|2026-11-29' }] };
+  const m = mergeKey('plan.shop.v1', b, l, r, 2, 1).v;
+  ok(m.pts === 1120, '兩台同時收錢只算一次，pts 應 1120，得 ' + m.pts);
+}
 console.log((fail ? '✗ ' + fail + ' 項失敗，' : '✓ 全部通過，') + pass + ' 項通過');
 process.exit(fail ? 1 : 0);

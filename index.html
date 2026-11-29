@@ -2325,7 +2325,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 </section>
 
 <section>
-  <div class="sec-head"><h2>我的房間</h2><span class="eyebrow">用點數買家具，從正上方看、擺出自己的房間</span></div>
+  <div class="sec-head"><h2>我的房間</h2><span class="eyebrow">用點數買家具布置一樓、二樓、庭院；開一間店面，讀書（番茄鐘）就幫你賺錢</span></div>
   <div class="card rm-card" id="rm-app"><p class="fp-gone">打開這一頁才會載入房間。</p></div>
 </section>
 
@@ -2338,7 +2338,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 <script src="plan.js"></script>
 <script src="daychart.js?v=20261120b"></script>
 <script src="daysum.js?v=20261120c"></script>
-<script src="sync.js?v=20261128b"></script>
+<script src="sync.js?v=20261129a"></script>
 <script>
 /* ===== 資料核心：要備份的資料清單、開頁那一刻的資料指紋、還原、存檔失敗提示（要在其他程式之前跑） ===== */
 (function(){
@@ -2385,7 +2385,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     //   兩台用一樣的規則砍，合併時「一邊刪掉、一邊沒動」就是刪掉，不會打架
     window.__adPrune=function(ad){
       var lim=new Date(), ks=Object.keys(ad); lim.setDate(lim.getDate()-60);
-      ks.forEach(function(k){ var m=k.match(/^[dLwW]\|(\d+)-(\d+)-(\d+)$/); if(m && new Date(+m[1],m[2]-1,+m[3])<lim) delete ad[k]; });
+      ks.forEach(function(k){ var m=k.match(/^[dLwWT]\|(\d+)-(\d+)-(\d+)$/); if(m && new Date(+m[1],m[2]-1,+m[3])<lim) delete ad[k]; });
       ks=Object.keys(ad); for(var i=0;i<ks.length-400;i++) delete ad[ks[i]];
       return ad;
     };
@@ -3827,7 +3827,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
       P.done++; P.seq++; P.total=(P.total||0)+1;
       P.log=Array.isArray(P.log)?P.log:[]; P.log.push({k:dayKey(), t:Date.now(), s:P.subj||'', m:P.w});
       if(P.log.length>4000) P.log=P.log.slice(-4000);
-      s(PK,P); if(window.__award) window.__award((window.__rules?window.__rules().pomo:5),'完成一顆番茄鐘');
+      s(PK,P); if(window.__award) window.__award((window.__rules?window.__rules().pomo:5),'完成一顆番茄鐘'); if(window.__shopEarn) window.__shopEarn();
       var lng = P.seq%4===0;
       mode = lng?'long':'break';
       left = (lng?15:P.b)*60; endAt=Date.now()+left*1000;
@@ -3875,6 +3875,18 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     if(!running && mode!=='work'){ left=P.b*60; } paintPomo();
   });
 
+  // 11-29 我的房間「店面」：番茄鐘做完，店面幫忙賺 rate 點（rate 是 room.js 照擺在店面的家具算好存著的，最多 20），
+  // 先記在累計賺的 earn（兩台的相加），收銀機裡＝earn − 已經收走的 outMax；到「獎勵 → 我的房間 → 店面」按「收錢」才進錢包；sales 記每天賺多少（店裡的客人照這個來）
+  window.__shopEarn=function(){
+    if(window.__pv) return 0;
+    var r=window.__U.ls('plan.room.v1',null); if(!r || typeof r!=='object' || !r.own || !(+r.own['h:shop']>0)) return 0;
+    var n=Math.max(0,Math.min(20,Math.round(+r.rate||0))); if(!n) return 0;
+    var k=dayKey(); r.earn=(+r.earn||0)+n; if(!r.sales || typeof r.sales!=='object') r.sales={}; r.sales[k]=(+r.sales[k]||0)+n;
+    window.__U.sv('plan.room.v1',r);
+    try{ document.dispatchEvent(new CustomEvent('plan:shop',{detail:n})); }catch(e){}
+    return n;
+  };
+
   // 不是用計時器完成的番茄鐘（單字賭場錯字本複習滿 25 分鐘）：一樣種一棵樹、給番茄鐘點數
   window.__pomoAdd=function(subj,m,via){
     if(P.day!==dayKey()){ P.day=dayKey(); P.done=0; P.seq=0; }
@@ -3882,7 +3894,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     P.log=Array.isArray(P.log)?P.log:[]; P.log.push({k:dayKey(), t:Date.now(), s:subj||'', m:m||25, via:via||''});
     if(P.log.length>4000) P.log=P.log.slice(-4000);
     s(PK,P); paintPomo(); paintLog();
-    if(window.__award) window.__award((window.__rules?window.__rules().pomo:5),'完成一顆番茄鐘'+(via?'（'+via+'）':''));
+    if(window.__award) window.__award((window.__rules?window.__rules().pomo:5),'完成一顆番茄鐘'+(via?'（'+via+'）':'')); if(window.__shopEarn) window.__shopEarn();
   };
 
   // 11-19 Claude 刪掉沒人在時計時器自己記的番茄鐘（#fix 的 kind 'pomodel'，使用者選「刪掉，點數扣回」）：
@@ -3908,7 +3920,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     P.log.push({k:k, t:t, s:sj, m:m, via:'Claude 補登'});
     if(P.log.length>4000) P.log=P.log.slice(-4000);
     s(PK,P); paintPomo(); paintLog();
-    if(window.__award) window.__award((window.__rules?window.__rules().pomo:5),'完成一顆番茄鐘（Claude 補登）');
+    if(window.__award) window.__award((window.__rules?window.__rules().pomo:5),'完成一顆番茄鐘（Claude 補登）'); if(window.__shopEarn) window.__shopEarn();
     return {dup:false, stopped:stopped};
   };
 
@@ -11245,7 +11257,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     if(window.__tab!==5 || window.__sub!==23) return;
     if(window.__room){ window.__room.show(); return; }
     if(asked) return; asked=true;
-    var s=document.createElement('script'); s.src='room.js?v=20261128a';
+    var s=document.createElement('script'); s.src='room.js?v=20261129a';
     s.onerror=function(){ asked=false; var a=document.getElementById('rm-app'); if(a) a.innerHTML='<p class="fp-care bad" style="padding:14px 18px">房間載入失敗（網路不通？），切到別頁再回來會重試。</p>'; };
     document.head.appendChild(s);
   }

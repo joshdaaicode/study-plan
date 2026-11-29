@@ -27,7 +27,7 @@
     'plan.pet.v1/gold','plan.pet.v1/clover','plan.pet.v1/bonusFood','plan.pet.v1/tickets','plan.pet.v1/bentos','plan.pet.v1/heals',
     'plan.pet.v1/trips','plan.pet.v1/charmsUsed','plan.pet.v1/souv/*','plan.pet.v1/trs/*',
     'plan.pomo.v1/total',
-    'plan.room.v1/own/*'
+    'plan.room.v1/own/*','plan.room.v1/earn','plan.room.v1/sales/*'   // 11-29 店面累計賺的、每天賺的（收走多少是 outMax，取大）
   ].map(function(s){ return s.split('/'); });
   var ATOM=['plan.pomo.v1/run','plan.theme.v1','plan.a11y.v1','plan.vocab.v1/ws/*','plan.vocab.v1/cur'].map(function(s){ return s.split('/'); });
   var BETTER=[['plan.hist.v1','*']];
