@@ -11259,7 +11259,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     if(window.__tab!==5 || window.__sub!==23) return;
     if(window.__room){ window.__room.show(); return; }
     if(asked) return; asked=true;
-    var s=document.createElement('script'); s.src='room.js?v=20261129a';
+    var s=document.createElement('script'); s.src='room.js?v=20261201a';
     s.onerror=function(){ asked=false; var a=document.getElementById('rm-app'); if(a) a.innerHTML='<p class="fp-care bad" style="padding:14px 18px">房間載入失敗（網路不通？），切到別頁再回來會重試。</p>'; };
     document.head.appendChild(s);
   }
