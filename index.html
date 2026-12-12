@@ -7224,6 +7224,11 @@ window.__SAFE=[['2026-12-6','2026-12-19']];
       }
       p.last=k; d.setDate(d.getDate()+1);
     }
+    // 12-13 安全模式：今天在安全期裡就不會生病（舊版網站先結算、讓牠病了的，打開新版就治好），肚子、心情補回到 70／50
+    if(!p.trip && window.__safeDay && window.__safeDay(kk(d0()))){
+      if(p.sick){ p.sick=false; s.heals=(s.heals||0)+1; ev.push('heal'); }
+      p.neglect=0; p.hunger=Math.max(p.hunger||0,70); p.mood=Math.max(p.mood||0,50);
+    }
     s.maxBond=Math.max(s.maxBond||0,p.bond||0);
     if(p.touch){ var lim=d0(); lim.setDate(lim.getDate()-10); Object.keys(p.touch).forEach(function(k){ if(pk(k)<lim) delete p.touch[k]; }); }
     if(p.sick) p.mood=Math.min(p.mood,40);
