@@ -18,6 +18,7 @@
 //   救回被別台舊資料蓋掉的資料（2026-11-28）：node tools/make_fix.mjs restore --file <restore_payload.json> [--why "…"]
 //     payload 由比對雲端版本的腳本算好（Claude工作資料\20261128_寵物離家\compute_restore.mjs）：pet／bank／shop／ach／today 各自要改什麼；
 //     網站會等這台跟雲端對過資料才套用
+//     活存 dsav 超過 ±50000、點數 dpts 超過 ±500 要加 --big "理由"（2026-12-05：退回 12/5 假日起床扣款用過；網站的活存紀錄會寫成「Claude 救回」那句固定的字）
 //     rows.json＝[[日期 2026-8-8, 科目, 分數, 滿分, 'gq' 或 'q', 備註, 班平均], …]，最多 60 筆；成績只在連結裡、不要放進 repo
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -93,8 +94,11 @@ if (kind === 'pomo') {
 } else if (kind === 'restore') {   // 2026-11-28：救回被別台舊資料蓋掉的寵物、森林、銀行、點數、欠帳（內容先比對雲端版本算好，放在 --file）
   if (!args.file) die('要給 --file <restore_payload.json>');
   const r = JSON.parse(fs.readFileSync(args.file, 'utf8'));
-  if (r.shop && Math.abs(+r.shop.dpts || 0) > 500) die('點數一次最多 ±500');
-  if (r.bank && Math.abs(+r.bank.dsav || 0) > 50000) die('活存一次最多 ±50000');
+  // 2026-12-05：退回假日起床扣款（總資產一半）會超過上限 → 加 --big "理由" 才放行（網站本身沒有上限，上限只在這裡防手誤）
+  if (args.big !== undefined && (args.big === true || !String(args.big).trim())) die('--big 要寫理由');
+  if (r.shop && Math.abs(+r.shop.dpts || 0) > 500 && !args.big) die('點數一次最多 ±500（確定要超過就加 --big "理由"）');
+  if (r.bank && Math.abs(+r.bank.dsav || 0) > 50000 && !args.big) die('活存一次最多 ±50000（確定要超過就加 --big "理由"）');
+  if (args.big) console.error('⚠ 超過一般上限，理由：' + args.big);
   if (!payload.why) payload.why = String(r.why || '');
   delete r.why; payload.r = r;
 } else die('第一個參數要是 pomo、pomodel、chkdelay、revive、claw、pts、quiz 或 restore');
