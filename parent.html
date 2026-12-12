@@ -188,8 +188,24 @@ footer{font-size:12px;color:var(--ink-faint);margin-top:22px;line-height:1.7}
   </footer>
 </div>
 <script src="plan.js"></script>
-<script src="daychart.js?v=20261120b"></script>
-<script src="daysum.js?v=20261120c"></script>
+<script>
+/* ===== 安全模式（2026-12-12 他要的：「我最近這兩個禮拜不能用手機……先不要扣點、計檢查到期、生病、離家出走等，檢查到期在這兩周的都先幫我救活」）=====
+   SAFE 裡的日子（含頭尾）：寵物、森林、銀行、定存算有照顧（跟休息日一樣），寵物不會餓；假日不用起床簽到；
+   給 Claude 檢查的天數不算這幾天（時間像暫停：還沒到期的寬限天數留到之後用，逾期的不會再多一天）；科目股週日財報不算這幾天。
+   這幾天裡已經扣的（逾期扣點、保管費、起床扣款）下次打開網站自動退回，安全日裡枯掉的檢查樹苗救回來。要再開一段就加進 SAFE。 */
+window.__SAFE=[['2026-12-6','2026-12-19']];
+(function(){
+  function t(k){ if(typeof k!=='string'){ var d=new Date(k); d.setHours(0,0,0,0); return d.getTime(); } var p=k.split('-'); return new Date(+p[0],p[1]-1,+p[2]).getTime(); }
+  window.__safeDay=function(k){ var x=t(k); return window.__SAFE.some(function(r){ return x>=t(r[0]) && x<=t(r[1]); }); };
+  // a～b（含兩端；日期字串 2026-12-6 或 Date）裡有幾天安全日
+  window.__safeCount=function(a,b){ var A=t(a), B=t(b), n=0;
+    window.__SAFE.forEach(function(r){ var s=Math.max(A,t(r[0])), e=Math.min(B,t(r[1])); if(e>=s) n+=Math.round((e-s)/864e5)+1; }); return n; };
+  // 今天在不在安全模式裡、到哪天
+  window.__safeUntil=function(k){ var x=t(k||new Date()), r=window.__SAFE.filter(function(r){ return x>=t(r[0]) && x<=t(r[1]); })[0]; return r?r[1]:''; };
+})();
+</script>
+<script src="daychart.js?v=20261212a"></script>
+<script src="daysum.js?v=20261212a"></script>
 <script>
 (function(){
   var GK='parent.gist.v1', CK='parent.chan.v1', FILE='study-plan-backup.json', PFILE='study-plan-parent.json', OWNER='joshdaaicode';
@@ -375,8 +391,9 @@ footer{font-size:12px;color:var(--ink-faint);margin-top:22px;line-height:1.7}
   var form='', pick=10, dcHandle=null;
   function lateDay(it,today){
     if(it.st==='pass'||it.old) return 0;
-    if(it.ls) return Math.max(0,days(pk(it.ls),today)+1);
-    return days(addD(pk(it.k),CHECK_DAYS+1+(+it.ext||0)),today)>=0 ? -1 : 0;   // 11-20：ext＝Claude 延後連結加的天數
+    var sf=window.__safeCount?window.__safeCount(key(addD(pk(it.k),1)),today):0;   // 12-12 安全模式的日子不算
+    if(it.ls) return Math.max(0,days(pk(it.ls),today)+1-sf);
+    return days(addD(pk(it.k),CHECK_DAYS+1+(+it.ext||0)+sf),today)>=0 ? -1 : 0;   // 11-20：ext＝Claude 延後連結加的天數
   }
   var lastDay='';
   function paintFresh(o){

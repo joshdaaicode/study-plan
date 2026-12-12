@@ -16,6 +16,10 @@
   function md(k){ var p=String(k).split('-'); return (+p[1])+'/'+(+p[2]); }
   function addD(d,n){ var x=new Date(d); x.setDate(x.getDate()+n); return x; }
   function days(a,b){ return Math.round((b-a)/864e5); }
+  // 12-12 安全模式：安全日不算時間（見 index.html 的 __SAFE）
+  function sfIn(it,to){ return window.__safeCount?window.__safeCount(key(addD(pk(it.k),1)),to):0; }
+  function sfLate(it,to){ return days(pk(it.ls),to)+1-sfIn(it,to); }
+  function sfFree(it,today){ var lim=+it.xpd||0, d=new Date(today); for(var i=0;i<200;i++){ var nx=addD(d,1); if(it.ls ? sfLate(it,nx)>lim : (CHECK_DAYS+(+it.ext||0)-days(pk(it.k),nx)+sfIn(it,nx))<0) break; d=nx; } return d; }
   function sg(n){ return (n>0?'+':(n<0?'−':'±'))+Math.abs(n); }
   function hm(t){ var d=new Date(t); return d.getHours()+':'+('0'+d.getMinutes()).slice(-2); }
 
@@ -111,12 +115,12 @@
 
     var ck=x.checks.map(function(it){
       if(it.st==='pass') return {c:'ds-ok', s:esc(it.n)+'<small>過關（'+esc(it.g||'')+'）</small>', t:it.n+' 過關'+(it.g?'（'+it.g+'）':'')};
-      var left=CHECK_DAYS+(+it.ext||0)-days(pk(it.k),today), dly=it.ls&&it.ext&&days(pk(it.ls),today)+1<=(+it.xpd||0), fr=it.ls?md(key(addD(pk(it.ls),(+it.xpd||0)-1))):'';
+      var left=CHECK_DAYS+(+it.ext||0)-days(pk(it.k),today)+sfIn(it,today), dly=it.ls&&(it.ext||sfIn(it,today))&&sfLate(it,today)<=(+it.xpd||0), fr=it.ls?md(key(sfFree(it,today))):'';
       if(dly) return {c:'ds-wait', s:esc(it.n)+'<small>延後到 '+fr+' 前交・已扣 '+(it.pt||0)+' 點</small>', t:it.n+' 延後到 '+fr};
       return {c:left>=0&&!it.ls?'ds-wait':'ds-bad', s:esc(it.n)+'<small>'+(it.ls?'逾期・已扣 '+(it.pt||0)+' 點':(left>0?'等檢查，還有 '+left+' 天':(left===0?'等檢查，今天最後一天':'超過期限')))+'</small>', t:it.n+' 等檢查'};
     });
-    pend.forEach(function(it){ var late=(it.ls?days(pk(it.ls),today)+1>(it.ext?(+it.xpd||0):0):false)||(!it.ls&&CHECK_DAYS+(+it.ext||0)-days(pk(it.k),today)<0);   // 11-20：延後中（還沒扣到新的一天）不算逾期
-      ck.push({c:late?'ds-bad':'ds-wait', s:esc(it.n)+'<small>'+md(it.k)+' 的'+(late?'，逾期'+(it.pt?'・已扣 '+it.pt+' 點':''):(it.ext?'，延後到 '+(it.ls?md(key(addD(pk(it.ls),(+it.xpd||0)-1))):md(key(addD(pk(it.k),CHECK_DAYS+(+it.ext||0)))))+' 前交':'，還沒交'))+(it.st==='dead'?'（樹苗枯了，還是要交）':'')+'</small>', t:md(it.k)+' '+it.n+(late?' 逾期':' 還沒交')}); });
+    pend.forEach(function(it){ var late=(it.ls?sfLate(it,today)>(it.ext?(+it.xpd||0):0):false)||(!it.ls&&CHECK_DAYS+(+it.ext||0)-days(pk(it.k),today)+sfIn(it,today)<0);   // 11-20：延後中（還沒扣到新的一天）不算逾期
+      ck.push({c:late?'ds-bad':'ds-wait', s:esc(it.n)+'<small>'+md(it.k)+' 的'+(late?'，逾期'+(it.pt?'・已扣 '+it.pt+' 點':''):(it.ext||sfIn(it,today)?'，延後到 '+md(key(sfFree(it,today)))+' 前交':'，還沒交'))+(it.st==='dead'?'（樹苗枯了，還是要交）':'')+'</small>', t:md(it.k)+' '+it.n+(late?' 逾期':' 還沒交')}); });
     if(ck.length){
       h+='<div class="ds-sub">🔍 給 Claude 檢查</div><ul class="ds-ul">'+ck.map(function(c){ return '<li><span class="'+c.c+'">●</span><span>'+c.s+'</span></li>'; }).join('')+'</ul>';
       T.push('給 Claude 檢查：'+ck.map(function(c){ return c.t; }).join('；'));

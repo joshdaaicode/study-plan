@@ -2338,8 +2338,24 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 
 </div>
 <script src="plan.js"></script>
-<script src="daychart.js?v=20261120b"></script>
-<script src="daysum.js?v=20261120c"></script>
+<script>
+/* ===== 安全模式（2026-12-12 他要的：「我最近這兩個禮拜不能用手機……先不要扣點、計檢查到期、生病、離家出走等，檢查到期在這兩周的都先幫我救活」）=====
+   SAFE 裡的日子（含頭尾）：寵物、森林、銀行、定存算有照顧（跟休息日一樣），寵物不會餓；假日不用起床簽到；
+   給 Claude 檢查的天數不算這幾天（時間像暫停：還沒到期的寬限天數留到之後用，逾期的不會再多一天）；科目股週日財報不算這幾天。
+   這幾天裡已經扣的（逾期扣點、保管費、起床扣款）下次打開網站自動退回，安全日裡枯掉的檢查樹苗救回來。要再開一段就加進 SAFE。 */
+window.__SAFE=[['2026-12-6','2026-12-19']];
+(function(){
+  function t(k){ if(typeof k!=='string'){ var d=new Date(k); d.setHours(0,0,0,0); return d.getTime(); } var p=k.split('-'); return new Date(+p[0],p[1]-1,+p[2]).getTime(); }
+  window.__safeDay=function(k){ var x=t(k); return window.__SAFE.some(function(r){ return x>=t(r[0]) && x<=t(r[1]); }); };
+  // a～b（含兩端；日期字串 2026-12-6 或 Date）裡有幾天安全日
+  window.__safeCount=function(a,b){ var A=t(a), B=t(b), n=0;
+    window.__SAFE.forEach(function(r){ var s=Math.max(A,t(r[0])), e=Math.min(B,t(r[1])); if(e>=s) n+=Math.round((e-s)/864e5)+1; }); return n; };
+  // 今天在不在安全模式裡、到哪天
+  window.__safeUntil=function(k){ var x=t(k||new Date()), r=window.__SAFE.filter(function(r){ return x>=t(r[0]) && x<=t(r[1]); })[0]; return r?r[1]:''; };
+})();
+</script>
+<script src="daychart.js?v=20261212a"></script>
+<script src="daysum.js?v=20261212a"></script>
 <script src="sync.js?v=20261129a"></script>
 <script>
 /* ===== 資料核心：要備份的資料清單、開頁那一刻的資料指紋、還原、存檔失敗提示（要在其他程式之前跑） ===== */
@@ -6961,7 +6977,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
 
   /* ---- 照顧、樹、經驗 ---- */
   function cared(k,h,easy,lv){
-    if(easy[k]) return true;
+    if(easy[k] || (window.__safeDay && window.__safeDay(k))) return true;   // 12-12 安全模式的日子跟休息日一樣
     var day=PL.days[k];
     if(day && !day.b.some(function(b){ return b[5]===0; })) return true;
     var e=h[k]; if(!e) return false; var need=careNeed(lv||1);
@@ -7072,13 +7088,20 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
   //   以前（舊規則）就枯掉的也照新規則（11-07 使用者：「之前枯死的…要照現在的規則」）：從原本期限的隔天算逾期第 1 天，
   //   該扣的一次補扣；逾期還沒超過 5 天的救回來，超過的維持枯掉、繼續扣到過關。
   function addDays(k,n){ var d=pk(k); d.setDate(d.getDate()+n); return kk(d); }
-  function lateDay(it,today){ return (it.st==='pass'||it.old||!it.ls)?0:Math.max(0,daysBetween(pk(it.ls),today)+1); }
+  // 12-12 安全模式：從任務隔天到 to 有幾天安全日（這幾天不算時間）
+  function safeIn(it,to){ return window.__safeCount?window.__safeCount(addDays(it.k,1),to):0; }
+  function lateDay(it,today){ return (it.st==='pass'||it.old||!it.ls)?0:Math.max(0,daysBetween(pk(it.ls),today)+1-safeIn(it,today)); }
+  // 12-12：逾期天數第一次到 m 的那天（安全日不算天數）
+  function lateDate(it,m){ var d=pk(it.ls); for(var i=0;i<400;i++){ if(lateDay(it,d)>=m) break; d.setDate(d.getDate()+1); } return kk(d); }
+  // 12-12：最後一天交了不會再扣（安全日不算天數，從今天往後一天一天找）
+  function freeDay(it){ var lim=+it.xpd||0, d=d0(); for(var i=0;i<200;i++){ var nx=new Date(d.getTime()); nx.setDate(nx.getDate()+1);
+    if(it.ls ? lateDay(it,nx)>lim : (CHECK_DAYS+(+it.ext||0)-daysBetween(pk(it.k),nx)+safeIn(it,nx))<0) break; d=nx; } return kk(d); }
   // 11-12 他定（「要照 11/9 算，因為我本來就有做完」）：過關算 Claude 檢查完、發連結的那一刻（連結裡的 t），
   // 不是他點連結的時間。發連結之後才多扣的逾期點數退回；發連結之後才枯的樹苗救回來。回傳要退的點數（呼叫的人負責加回去）。
   function chkRewind(it,t){
     if(!t || !it.ls || it.old) return 0;
     var at=new Date(t); at.setHours(0,0,0,0);
-    var nAt=Math.max(0,daysBetween(pk(it.ls),at)+1, +it.xpd||0), pd=it.pd||0, back=0;   // xpd：延後之前就扣的天數，不退
+    var nAt=Math.max(0,daysBetween(pk(it.ls),at)+1-safeIn(it,at), +it.xpd||0), pd=it.pd||0, back=0;   // 12-12：安全日不算   // xpd：延後之前就扣的天數，不退
     for(var d=nAt+1;d<=pd;d++) back+=LATE_PEN*d;
     if(back>0){ it.pd=nAt; it.pt=Math.max(0,(it.pt||0)-back); it.back=(it.back||0)+back; }
     if(it.wd && pk(it.wd)>at){ delete it.wd; it.revived=1; }
@@ -7116,7 +7139,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
   window.__chkRevive=chkRevive;
   function chkDay(t){ var d=new Date(t); return (d.getMonth()+1)+'/'+d.getDate(); }
   function checksAdvance(C,h){
-    var today=d0(), tk=kk(today), changed=false, pen=[];
+    var today=d0(), tk=kk(today), changed=false, pen=[], sbk=[];
     Object.keys(h).forEach(function(k){ (h[k].dn||[]).forEach(function(n){ if(needsCheck(n) && !C.items[k+'|'+n]){ C.items[k+'|'+n]={k:k,n:n,st:'pending'}; changed=true; } }); });
     Object.keys(C.items).forEach(function(key){
       var it=C.items[key];
@@ -7129,18 +7152,31 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
         if(it.st==='dead') it.st='late';      // 舊規則枯掉的先救回來，下面照逾期天數決定要不要再枯
         changed=true;
       }
-      var n=lateDay(it,today); if(n<1) return;
+      var n=lateDay(it,today);
+      // 12-12 安全模式：安全日裡扣的逾期點數退回（延後之前就扣的 xpd 照樣不退）、安全日裡枯的樹苗救回來
+      var pd0=it.pd||0, keep=Math.max(n,+it.xpd||0);
+      if(pd0>keep){ var sb=0; for(var sd=keep+1;sd<=pd0;sd++) sb+=LATE_PEN*sd; it.pd=keep; it.pt=Math.max(0,(it.pt||0)-sb); it.sback=(it.sback||0)+sb; sbk.push({n:it.n, amt:sb, key:key, pd0:pd0}); changed=true; }
+      if(it.st==='dead' && it.wd && window.__safeDay && window.__safeDay(it.wd)){
+        if(n<=dieDay(it)){ delete it.wd; it.st=n>=1?'late':'pending'; it.revived=1; changed=true; }
+        else { var nwd=lateDate(it,dieDay(it)+1); if(nwd!==it.wd){ it.wd=nwd; changed=true; } }   // 安全模式過了才打開、還是該枯：枯的日期改成真的那天
+      }
+      if(n<1){ if(it.st==='late'){ it.st='pending'; changed=true; } return; }
       if(it.st==='pending'){ it.st='late'; changed=true; }
       var pd=it.pd||0;
       if(n>pd){ var amt=0; for(var d=pd+1;d<=n;d++) amt+=LATE_PEN*d; it.pd=n; it.pt=(it.pt||0)+amt; pen.push({n:it.n, a:pd+1, b:n, amt:amt, key:key}); changed=true; }
       var dieAt=dieDay(it);   // 11-20：延後過的，延後期間（逾期天數 ≤ xpd）不會枯
-      if(n>dieAt && it.st!=='dead'){ it.st='dead'; it.wd=addDays(it.ls,dieAt); changed=true; }
+      if(n>dieAt && it.st!=='dead'){ it.st='dead'; it.wd=lateDate(it,dieAt+1); changed=true; }   // 12-12：枯的日期照安全日推（以前是 ls＋dieAt）
     });
     if(changed) saveChecks(C);
     // 先存檢查狀態再扣點：就算扣點那步出錯，也不會重複扣
     pen.forEach(function(p){
       if(window.__award) window.__award(-p.amt,'逾期沒交檢查：'+p.n+'（逾期第 '+(p.a===p.b?p.b:p.a+'～'+p.b)+' 天）',true,{aid:'p|'+p.key});   // 11-28：編號＝這份檢查（累計），兩台都扣到時只扣一次
     });
+    sbk.forEach(function(p){   // 12-12 安全模式退回：編號帶退回前的天數，兩台都退到同一筆時同步只留一筆
+      if(window.__award) window.__award(p.amt,'🛡 安全模式：安全日裡扣的逾期點數退回：'+p.n,true,{aid:'S|'+p.key+'|'+p.pd0});
+    });
+    if(sbk.length){ var stot=sbk.reduce(function(a,p){ return a+p.amt; },0), smsg='🛡 安全模式：安全日裡扣的逾期點數退回 '+stot+' 點（'+sbk.length+' 份）';
+      if(flash) flash.push(smsg); if(window.__fx && window.__fx.banner) window.__fx.banner(smsg); }
     if(pen.length){ var tot=pen.reduce(function(a,p){ return a+p.amt; },0), msg='⏰ 逾期沒交檢查，扣 '+tot+' 點（'+pen.length+' 份）。交給 Claude 檢查過關就不會再扣。';
       if(flash) flash.push(msg);
       if(window.__fx && window.__fx.banner) window.__fx.banner(msg); }
@@ -7173,7 +7209,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     d.setDate(d.getDate()+1);
     while(d<=y){
       var k=kk(d);
-      if(!p.trip){ p.hunger=Math.max(0,p.hunger-need.h); p.mood=Math.max(0,p.mood-25); }
+      if(!p.trip && !(window.__safeDay && window.__safeDay(k))){ p.hunger=Math.max(0,p.hunger-need.h); p.mood=Math.max(0,p.mood-25); }   // 12-12 安全日不會餓
       if(cared(k,h,easy,lv)){
         p.neglect=0; p.okRun=(p.okRun||0)+1; p.bond=(p.bond||0)+1+((p.touch||{})[k]?1:0);
         if(p.sick && p.okRun>=2){ p.sick=false; s.heals++; ev.push('heal'); }
@@ -9471,8 +9507,8 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     // 11-10 縮短（使用者：「有些頁面拖太長了」）：還沒過關的直接列出來；做法說明、已過關的收起來（以前全部攤開，這張卡約 2 個畫面長）
     var items=Object.keys(C.items).map(function(key){ return C.items[key]; }).sort(function(a,b){ return pk(b.k)-pk(a.k); });
     function row(it){
-      var left=CHECK_DAYS+(+it.ext||0)-daysBetween(pk(it.k),d0()), ln=lateDay(it,d0()), cls=it.st, txt;
-      var px=!!(it.ext&&it.ls&&it.st!=='pass'&&ln<=(+it.xpd||0)), free=it.ls?addDays(it.ls,(+it.xpd||0)-1):addDays(it.k,CHECK_DAYS+(+it.ext||0));   // px＝延後中（還沒扣到新的一天）
+      var left=CHECK_DAYS+(+it.ext||0)-daysBetween(pk(it.k),d0())+safeIn(it,d0()), ln=lateDay(it,d0()), cls=it.st, txt;   // 12-12：安全日不算
+      var px=!!(it.ext&&it.ls&&it.st!=='pass'&&ln<=(+it.xpd||0)), free=freeDay(it);   // px＝延後中（還沒扣到新的一天）
       var dl=(it.ext&&it.st!=='pass'&&(px||!it.ls))?'（延後 '+it.ext+' 天：'+md(free)+' 前交）':'';
       if(it.st==='pass') txt='✅ 過關（'+esc(it.g)+'）'+(it.m?'：'+esc(it.m):'')+(it.pt?'　逾期共扣 '+it.pt+' 點':'')+(it.back?'（照檢查那天算，退回 '+it.back+' 點）':'')+(it.wd?'　樹苗已枯':(it.revived?'　樹苗救回來了':''));
       else if(it.st==='dead' && px){ cls='late'; txt='🪦 樹苗枯了，還是要交'+dl+'；延後期間不扣，之後從 '+(LATE_PEN*((it.pd||0)+1))+' 點接著扣；已扣 '+(it.pt||0)+' 點'; }
@@ -9480,6 +9516,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
       else if(px){ cls='pending'; txt='⏸ 延後中'+dl+'，那之前交就不再扣'+(it.revived?'、救回來的樹苗也不會再枯 🌱':'')+'；已扣 '+(it.pt||0)+' 點，之後從 '+(LATE_PEN*((it.pd||0)+1))+' 點接著扣'; }
       else if(ln>0){ cls='late'; txt='⏰ 逾期第 '+ln+' 天，已扣 '+(it.pt||0)+' 點，明天再扣 '+(LATE_PEN*(ln+1))+'；'+(LATE_DIE-ln>0?'再 '+(LATE_DIE-ln)+' 天沒交樹苗會枯':'明天還沒交樹苗就枯了'); }
       else txt='⏳ 等檢查，'+(left>0?'還剩 '+left+' 天':'今天最後一天')+(it.ext?'（延後了 '+it.ext+' 天）':'')+'，之後每天扣點';
+      if(it.st!=='pass' && window.__safeUntil && window.__safeUntil(d0())) txt='🛡 安全模式到 '+md(window.__safeUntil(d0()))+'，這段時間不算天數；'+txt;
       return '<div class="fp-chk '+cls+'"><span class="d">'+md(it.k)+'</span><span>'+esc(it.n)+'</span><span class="st">'+txt+'</span></div>';
     }
     var todo=items.filter(function(it){ return it.st!=='pass' && !it.old; }), done=items.filter(function(it){ return it.st==='pass'; });
@@ -9808,6 +9845,10 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
   function bankSettle(h,lv){
     var b=bankState(), before=JSON.stringify(b), ev=[], y=d0(); y.setDate(y.getDate()-1);
     if(!b.last){ b.last=kk(y); saveBank(b); return ev; }
+    // 12-12 安全模式：安全日裡收的保管費退回（編號 S|d|日期：退過就不再退，兩台都退時同步只留一筆）
+    if(window.__safeDay) b.log.slice().forEach(function(e){ var m=e&&e.a&&String(e.a).match(/^d\|(\d+-\d+-\d+)$/);
+      if(m && e.n<0 && /保管費/.test(e.w||'') && window.__safeDay(m[1]) && !(b.ad && ('S|d|'+m[1]) in b.ad)){
+        b.sav+=-e.n; b.st.fee=Math.max(0,(b.st.fee||0)+e.n); blog(b,-e.n,md(m[1])+' 🛡 安全模式：保管費退回','S|d|'+m[1]); bAd(b,'S|d|'+m[1],-e.n); } });
     var d=pk(b.last); d.setDate(d.getDate()+1);
     var easy=easyMap(), cr=creditOf(b,h,lv), tb=talLv('bank');
     while(d<=y){
@@ -9939,6 +9980,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
   function earnOf(h,id,D){   // 週日財報：這週一到週六那科的完成率，比預期 70% 好就漲、差就跌，最多 ±6%
     if(D.getDay()!==0) return null; var a=0, dn=0;
     for(var i=1;i<=6;i++){ var x=new Date(D); x.setDate(x.getDate()-i); var e=h[kk(x)]; if(!e||!e.cat) continue;
+      if(window.__safeDay && window.__safeDay(kk(x))) continue;   // 12-12 安全模式的日子不算
       Object.keys(e.cat).forEach(function(c){ if(stkCat(c)===id){ a+=e.cat[c].a||0; dn+=e.cat[c].d||0; } }); }
     if(a<3) return null; var rt=dn/a; return {rate:rt, pct:Math.max(-6,Math.min(6,(rt-.7)*25))};
   }
@@ -10777,6 +10819,11 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
     if(pw) window.__award(-pw,why+'（總資產 '+A.T+(gs?'，活存另扣 '+gs:'')+'）',true,{aid:'w|'+k});
     return {t:Date.now(), T:A.T, P:pw+gs, pw:pw, ps:gs};
   }
+  function refundSafe(k,p){   // 12-12 安全模式：那天不用簽到，扣過的退回（編號跟一般退回一樣 W|日期）
+    var why=md(k)+' 🛡 安全模式：不用起床簽到，退回扣的';
+    if(p.ps) window.__bankAdj(p.ps,why,'W|'+k);
+    if(p.pw) window.__award(p.pw,why,true,{aid:'W|'+k});
+  }
   function refund(k,p){
     var why=md(k)+' 其實有在 '+hm(dlMin(k))+' 前起床簽到（別台裝置晚同步上來）：退回扣的';
     if(p.ps) window.__bankAdj(p.ps,why,'W|'+k);
@@ -10786,13 +10833,14 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
   function settle(){
     if(window.__settleOK && !window.__settleOK()) return;
     if(!window.__assets || !window.__bankAdj || !window.__award) return;
-    var w=ld(), now=Date.now(), today=U.d0(), tk=U.kk(today), ch=false, hit=[], back=[];
+    var w=ld(), now=Date.now(), today=U.d0(), tk=U.kk(today), ch=false, hit=[], back=[], sbk=[];
     (window.__auto||function(f){ return f(); })(function(){
       if(!w.since){ var s0=new Date(today.getTime()); if(now>=dlAt(tk)) s0.setDate(s0.getDate()+1); w.since=U.kk(s0); ch=true; }
       var d=pk(w.since), n=0;
       while(d<=today && n++<400){
         var k=U.kk(d); d.setDate(d.getDate()+1);
         if(!isHol(k) || now<dlAt(k)) continue;
+        if(window.__safeDay && window.__safeDay(k)){ var sp=w.pen[k]; if(sp && !sp.ref){ refundSafe(k,sp); sp.ref=now; ch=true; sbk.push(sp.P); } continue; }   // 12-12 安全模式
         var p=w.pen[k];
         if(valid(w,k)){ if(p && !p.ref){ refund(k,p); p.ref=now; ch=true; back.push(p.P); } continue; }
         if(p) continue;
@@ -10804,16 +10852,20 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
       if(ch) U.sv(WK,w);
     });
     if(window.__fx && window.__fx.banner){
-      if(hit.length) window.__fx.banner('☀️ 假日沒在期限前起床簽到，總資產扣了一半（−'+hit.reduce(function(a,b){ return a+b; },0)+'）');
+      if(sbk.length) window.__fx.banner('🛡 安全模式：起床扣款退回（＋'+sbk.reduce(function(a,b){ return a+b; },0)+'）');
+      else if(hit.length) window.__fx.banner('☀️ 假日沒在期限前起床簽到，總資產扣了一半（−'+hit.reduce(function(a,b){ return a+b; },0)+'）');
       else if(back.length) window.__fx.banner('☀️ 找到別台的起床簽到，扣的退回來了');
     }
-    if(hit.length||back.length){ sig=''; if(window.__petRefresh) try{ window.__petRefresh(); }catch(e){} }
+    if(hit.length||back.length||sbk.length){ sig=''; if(window.__petRefresh) try{ window.__petRefresh(); }catch(e){} }
   }
   function paint(){
     if(!el) return;
     var w=ld(), now=Date.now(), today=U.d0(), k=U.kk(today), t0=today.getTime(), parts=[], cls='td-med td-wake', btn='';
+    // 12-12 安全模式：今天頁最上面這張卡片顯示「安全模式到哪天」，不用簽到
+    var su=window.__safeUntil?window.__safeUntil(k):'';
+    if(su){ cls+=' ok'; parts.push('🛡 安全模式到 '+md(su)+'<small>不扣點</small><em>檢查不算天數、寵物不會餓／生病／離家、森林不枯、不收保管費、假日不用起床簽到</em>'); }
     // 這個功能開始之前的假日不算（since 還沒定的第一次：期限前照樣可以簽到）
-    if(isHol(k) && (w.since ? pk(k)>=pk(w.since) : now<dlAt(k))){
+    else if(isHol(k) && (w.since ? pk(k)>=pk(w.since) : now<dlAt(k))){
       var dl=dlAt(k), dm=dlMin(k), p=w.pen[k];
       if(valid(w,k)){ cls+=' ok'; parts.push('☀️ 起床簽到 ✓<small>'+clock(w.ci[k])+'</small>'); }
       else if(now<dl){
@@ -10824,7 +10876,7 @@ button.sg-it:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
       else if(!p){ cls+=' bad'; parts.push('☀️ 過了 '+hm(dm)+' 還沒起床簽到<em>'+((window.__settleOK && !window.__settleOK())?'跟雲端對完資料就結算（別台簽過就不扣）':'結算中…')+'</em>'); }
     }
     var tm=new Date(t0); tm.setDate(tm.getDate()+1); var k2=U.kk(tm);
-    if(isHol(k2) && new Date(now).getHours()>=18){
+    if(isHol(k2) && new Date(now).getHours()>=18 && !(window.__safeDay && window.__safeDay(k2))){
       parts.push('☀️ 明天是假日：'+hm(dlMin(k2))+' 前要來網站按「我起床了」<em>沒簽到，總資產扣一半</em>');
     }
     // 今天才結算到的、以前的假日（例如週一打開才扣週日的）

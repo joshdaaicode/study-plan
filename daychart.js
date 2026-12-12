@@ -20,6 +20,10 @@
   function md(k){ var p=String(k).split('-'); return (+p[1])+'/'+(+p[2]); }
   function addD(d,n){ var x=new Date(d); x.setDate(x.getDate()+n); return x; }
   function days(a,b){ return Math.round((b-a)/864e5); }
+  // 12-12 安全模式：從任務隔天到 to 有幾天安全日（不算時間）；最後一天交了不扣（一天一天往後找）
+  function sfIn(it,to){ return window.__safeCount?window.__safeCount(key(addD(pk(it.k),1)),to):0; }
+  function sfLate(it,to){ return days(pk(it.ls),to)+1-sfIn(it,to); }
+  function sfFree(it,today){ var lim=+it.xpd||0, d=new Date(today); for(var i=0;i<200;i++){ var nx=addD(d,1); if(it.ls ? sfLate(it,nx)>lim : (CHECK_DAYS+(+it.ext||0)-days(pk(it.k),nx)+sfIn(it,nx))<0) break; d=nx; } return d; }
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 
@@ -188,9 +192,9 @@
         h+='<div class="dc-sub">🔍 給 Claude 檢查</div><ul class="dc-ul">'+x.checks.map(function(it){
           var s, cls;
           if(it.st==='pass'){ cls='dc-ok'; s='過關（'+esc(it.g||'')+'）'+(it.pt?'・逾期被扣 '+it.pt+' 點':''); }
-          else if(it.ls && it.ext && days(pk(it.ls),today)+1<=(+it.xpd||0)){ cls='dc-wait'; s=(it.st==='dead'?'樹苗已枯，':'')+'延後 '+it.ext+' 天：'+md(key(addD(pk(it.ls),(+it.xpd||0)-1)))+' 前交・已扣 '+(it.pt||0)+' 點'; }   // 11-20 延後連結（暫停扣點）
-          else if(it.ls){ var n=Math.max(0,days(pk(it.ls),today)+1); cls='dc-bad'; s=(it.st==='dead'?'樹苗已枯，':'')+'逾期第 '+n+' 天・已扣 '+(it.pt||0)+' 點'; }
-          else { var left=CHECK_DAYS+(+it.ext||0)-days(pk(it.k),today); cls=left>=0?'dc-wait':'dc-bad'; s=left>0?'等檢查，還有 '+left+' 天':(left===0?'等檢查，今天最後一天':'已經超過期限'); }
+          else if(it.ls && (it.ext||sfIn(it,today)) && sfLate(it,today)<=(+it.xpd||0)){ cls='dc-wait'; s=(it.st==='dead'?'樹苗已枯，':'')+(it.ext?'延後 '+it.ext+' 天':'安全模式暫停')+'：'+md(key(sfFree(it,today)))+' 前交・已扣 '+(it.pt||0)+' 點'; }   // 11-20 延後連結（暫停扣點）
+          else if(it.ls){ var n=Math.max(0,sfLate(it,today)); cls='dc-bad'; s=(it.st==='dead'?'樹苗已枯，':'')+'逾期第 '+n+' 天・已扣 '+(it.pt||0)+' 點'; }
+          else { var left=CHECK_DAYS+(+it.ext||0)-days(pk(it.k),today)+sfIn(it,today); cls=left>=0?'dc-wait':'dc-bad'; s=left>0?'等檢查，還有 '+left+' 天':(left===0?'等檢查，今天最後一天':'已經超過期限'); }
           return '<li><span class="'+cls+'">●</span><span>'+esc(it.n)+'<small class="'+cls+'">'+s+'</small></span></li>'; }).join('')+'</ul>';
       }
       var par=x.parent.filter(function(l){ return l.kind==='pts' && l.n>0; }).reduce(function(a,l){ return a+l.n; },0);
